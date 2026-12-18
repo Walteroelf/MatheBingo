@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mathe-Bingo Tests</title>
+<body>
+<pre id="out">läuft…</pre>
+<div id="result"></div>
+<script src="../code.js"></script>
+<script>
+'use strict';
+// Kleine Testhilfe: jede Prüfung steht mit Name da, Fehler werden gezählt. Ergebnis steht in #result.
+const rows = []; let failed = 0;
+function test(name, fn) {
+  try { fn(); rows.push('ok     ' + name); }
+  catch (e) { failed++; rows.push('FEHLER ' + name + '  →  ' + (e && e.message)); }
+}
+const eq = (a, b, m = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`); };
+const yes = (c, m = 'Bedingung nicht erfüllt') => { if (!c) throw new Error(m); };
+const NOW = 1800000000000, H = 3600 * 1000;
+
+try {
+  // ---- Code erzeugen ----
+  test('neuer Code hat genau 4 Großbuchstaben aus der erlaubten Liste', () => {
+    for (let i = 0; i < 2000; i++) yes(/^[ABCDEFGHJKMNPRSTUVWXY]{4}$/.test(newCode()), 'schlechter Code ' + newCode());
+  });
+  test('kein I, O, L, Q oder Z in 5000 neuen Codes', () => {
+    for (let i = 0; i < 5000; i++) yes(!/[IOLQZ]/.test(newCode()));
+  });
+  test('zwei neue Codes nacheinander sind verschieden (mit Ausschlussliste)', () => {
+    let last = newCode();
+    for (let i = 0; i < 200; i++) { const c = newCode([last]); yes(c !== last, 'doppelt'); last = c; }
+  });
+  test('newCode meidet alle Codes der Ausschlussliste', () => {
+    const bad = new Set(['AAAA', 'BBBB', 'CCCC']);
+    for (let i = 0; i < 500; i++) yes(!bad.has(newCode(bad)));
+  });
+
+  // ---- Eingabe ----
+  test('normalizeCode: "ab-c1" wird "ABC"', () => eq(normalizeCode('ab-c1'), 'ABC'));
+  test('normalizeCode: Leerzeichen und Kleinbuchstaben', () => eq(normalizeCode(' k o m a '), 'KOMA'));
+  test('normalizeCode: höchstens 4 Zeichen', () => eq(normalizeCode('komaxyz'), 'KOMA'));
+  test('normalizeCode: verbotene Buchstaben fallen weg', () => eq(normalizeCode('ILOQZ'), ''));
+  test('normalizeCode: HTML bleibt Text, es bleiben nur erlaubte Buchstaben', () => eq(normalizeCode('<b>x</b>'), 'BX'));
+  test('isGameCode: nur genau 4 erlaubte Großbuchstaben', () => {
+    yes(isGameCode('KOMA'));
+    for (const bad of ['koma', 'KOM', 'KOMAA', 'KOMI', 'KO1A', '', null, undefined, 'abcdefghij']) yes(!isGameCode(bad), 'sollte falsch sein: ' + bad);
+  });
+  test('codeFromText: Buchstaben mit Leerzeichen', () => eq(codeFromText(' K O M A '), { code: 'KOMA', server: 0 }));
+  test('codeFromText: Kleinbuchstaben', () => eq(codeFromText('koma').code, 'KOMA'));
+  test('codeFromText: zu kurz, zu lang oder mit Ziffer ist ungültig', () => {
+    for (const bad of ['kom', 'komaa', 'koma1', 'k0ma', '']) eq(codeFromText(bad), null, bad);
+  });
+  test('codeFromText: Link mit spiel= und server=', () => {
+    eq(codeFromText('https://x.de/m/?spiel=KOMA&server=1', 'https://x.de/m/'), { code: 'KOMA', server: 1 });
+    eq(codeFromText('?spiel=koma', 'https://x.de/m/').code, 'KOMA');
+  });
+  test('codeFromText: alter 10-Zeichen-Link bleibt gültig (Altgeräte)', () => {
+    eq(codeFromText('https://x.de/m/?spiel=abcd2fgh3k&server=0', 'https://x.de/m/'), { code: 'abcd2fgh3k', server: 0, legacy: true });
+  });
+  test('codeFromText: Skript im Link wird nicht zum Code', () => eq(codeFromText('?spiel=<script>', 'https://x.de/'), null));
+
+  // ---- alte Stände ----
+  test('isStale: Stand ohne Zeitangaben gilt als frei', () => yes(isStale({}, NOW) && isStale(null, NOW) && isStale('x', NOW)));
+  test('isStale: älter als 12 Stunden', () => yes(isStale({ at: NOW - 13 * H }, NOW)));
+  test('isStale: jünger als 12 Stunden', () => yes(!isStale({ at: NOW - 11 * H }, NOW)));
+  test('isStale: ohne "at" zählen Würfelzeit, Runde und Einstellungen', () => {
+    yes(isStale({ genTs: NOW - 20 * H, gameTs: NOW - 20 * H, drawn: [{ ts: NOW - 15 * H }] }, NOW));
+    yes(!isStale({ genTs: NOW - 20 * H, gameTs: NOW - 20 * H, drawn: [{ ts: NOW - 2 * H }] }, NOW));
+  });
+  test('lastActivity: nimmt den größten Zeitwert', () => eq(lastActivity({ at: 5, genTs: 9, gameTs: 3, drawn: [{ ts: 7 }] }), 9));
+
+  // ---- Entscheidung beim Start und Beitreten ----
+  test('probeOutcome (neues Spiel): nichts gefunden = Code ist frei', () => eq(probeOutcome('create', false, false), 'frei'));
+  test('probeOutcome (neues Spiel): Stand gefunden = anderen Code nehmen', () => eq(probeOutcome('create', true, false), 'neuer-code'));
+  test('probeOutcome (beitreten): Stand gefunden = beigetreten', () => eq(probeOutcome('join', true, true), 'gefunden'));
+  test('probeOutcome (beitreten): nichts gefunden, anderer Server möglich', () => eq(probeOutcome('join', false, true), 'anderer-server'));
+  test('probeOutcome (beitreten): nichts gefunden, nirgends = unbekannt', () => eq(probeOutcome('join', false, false), 'unbekannt'));
+
+  // ---- Geräte zählen ----
+  test('countDevices: ich allein = 1', () => eq(countDevices({}, NOW), 1));
+  test('countDevices: nur frisch gemeldete Geräte zählen', () => {
+    eq(countDevices({ a: NOW - 10000, b: NOW - 60000, c: NOW - 200000 }, NOW), 3);
+  });
+  test('countDevices: eigenes Gerät wird nicht doppelt gezählt', () => eq(countDevices({ me: NOW - 1000, a: NOW - 1000 }, NOW, 'me'), 2));
+
+  // ---- Datenschutz ----
+  test('knownFields: Namen und Freitext werden nicht mitgeschickt', () => {
+    const msg = knownFields({ gen: 'x', genTs: 1, drawn: [], name: 'Anna', foto: 'data:...', by: 'd', at: 5 });
+    yes(!('name' in msg) && !('foto' in msg), 'unbekannte Felder sind drin');
+    yes('gen' in msg && 'by' in msg && 'at' in msg, 'bekannte Felder fehlen');
+  });
+  test('Codeliste hat 21 Buchstaben (ca. 194 000 mögliche Codes)', () => eq(CODE_LETTERS.length, 21));
+} catch (e) {
+  failed++; rows.push('FEHLER Tests konnten nicht laufen: ' + e.message);
+}
+document.getElementById('out').textContent = rows.join('\n');
+document.getElementById('result').textContent = failed ? 'ROT ' + failed + ' von ' + rows.length + ' fehlgeschlagen' : 'GRÜN ' + rows.length + ' Tests bestanden';
+</script>
