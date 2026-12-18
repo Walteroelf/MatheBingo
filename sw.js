@@ -6,7 +6,7 @@
 // Alles andere kommt sofort aus dem Speicher und wird im Hintergrund aufgefrischt.
 // Skripte und CSS haben ?v=N: Eine neue Nummer ist eine neue Adresse und wird frisch geladen.
 // Bei Änderungen an der Dateiliste oder den Ansagen VERSION erhöhen.
-const VERSION = 'mathebingo-v6';
+const VERSION = 'mathebingo-v7';
 
 const FILES = [
   './',
@@ -18,7 +18,9 @@ const FILES = [
   'style.css',
   'core.js',
   'sounds.js',
+  'code.js',
   'sync.js',
+  'connect.js',
   'guide.js',
   'app.js',
   'druck.js',

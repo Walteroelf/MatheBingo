@@ -680,7 +680,7 @@ const isDone = () => !$('#screenDone').hidden;
 const switchClick = () => S.switchKey === 'mouse' && switchOK() && lastPointer === 'mouse';
 
 function switchPress() {
-  if (state.rolling || net.boardMode || !$('#drawer').hidden || !$('#guide').hidden || !$('#levels').hidden || $('#confirmDlg').open || isDone()) return;
+  if (state.rolling || net.boardMode || !$('#drawer').hidden || !$('#guide').hidden || !$('#levels').hidden || !$('#connect').hidden || $('#confirmDlg').open || isDone()) return;
   // Auf „Bitte berühren“ immer. Steht eine Aufgabe da: nur ohne „Weiter“ und nach der Sperrzeit.
   // (Nicht an state.current festmachen: Das bleibt nach „Weiter“ gesetzt.)
   const onStart = !$('#screenTouch').hidden;
@@ -785,7 +785,7 @@ function bindSwitch() {
       return;
     }
     if (!switchOK() || S.switchKey !== 'mouse') return;
-    if (e.target.closest('#drawer, #guide, #levels, #btnGear, #btnWeiter, #btnFs, #btnBoardFs, #tafelBtns, #confirmDlg')) return;
+    if (e.target.closest('#drawer, #guide, #levels, #connect, #gameChip, #btnGear, #btnWeiter, #btnFs, #btnBoardFs, #tafelBtns, #confirmDlg')) return;
     initAudio();
     switchPress();
   }, true);
@@ -940,11 +940,13 @@ function openLevels(first = false) {
   $('#levels').hidden = false;
 }
 
-async function applyLevel() {
-  const keep = $('#levels');
-  keep.hidden = true;
+async function applyLevel(next = true) {
+  const first = levelFirst;
+  $('#levels').hidden = true;
   await changeGame(PRESETS[levelPick].s);
   save();   // auch ohne Änderung: damit der Bildschirm nicht wieder als „erster Start“ erscheint
+  // Erster Start: gleich danach fragen, ob allein oder mit anderen Geräten gespielt wird
+  if (first && next && !net.code) openConnect('menu', true);
 }
 
 // ---------- Schublade ----------
@@ -1108,7 +1110,7 @@ function bind() {
   $('#btnLevelCancel').addEventListener('click', () => { $('#levels').hidden = true; });
   $('#btnLevelPrint').addEventListener('click', async (e) => {
     e.preventDefault();
-    await applyLevel();
+    await applyLevel(false);
     location.href = 'druck.html';
   });
   $('#btnAllLevels').addEventListener('click', () => openLevels(false));
@@ -1252,6 +1254,7 @@ joinFromUrl();
 bind();
 bindSwitch();
 bindSync();
+bindConnect();
 bindGuide();
 renderFullscreen();
 renderStartText();

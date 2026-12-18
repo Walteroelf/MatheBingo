@@ -103,7 +103,7 @@ function loadStore() {
   return {
     settings,
     history,
-    net: { code: '', server: 0, gen: '', genTs: 0, gameTs: 0, boardMode: false, ...(data.net || {}) },
+    net: { code: '', lastCode: '', server: 0, gen: '', genTs: 0, gameTs: 0, boardMode: false, ...(data.net || {}) },
   };
 }
 

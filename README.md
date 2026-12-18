@@ -88,11 +88,19 @@ Antippen während der Sperrzeit liest die Aufgabe nochmal vor.
 
 ## Mehrere iPads
 
-1. Auf einem iPad: ⚙️ → Verbinden → **Gemeinsames Spiel starten**. Es erscheinen groß der Spielcode
-   (z. B. `r9j6 3qz7 h2`) und ein QR-Code.
-2. Auf jedem weiteren iPad den QR-Code mit der Kamera scannen, **oder** dort unter ⚙️ → Verbinden →
-   **Einem Spiel beitreten** den Spielcode eintippen.
-3. Ein grüner Punkt oben rechts heißt „verbunden“, ein oranger „gerade keine Verbindung“.
+Verbunden wird mit einem **Code aus 4 Buchstaben** (z. B. `UYRK`), ohne I, O, L, Q und Z.
+
+1. Beim allerersten Start fragt die App nach dem Niveau und dann: **Neues Spiel starten**, **Spiel beitreten** oder
+   **Nur dieses Gerät**. Später geht dasselbe unter ⚙️ → Verbinden.
+2. **Neues Spiel starten**: Die App sucht einen freien Code und zeigt ihn groß mit einem QR-Code.
+3. Auf jedem weiteren Gerät (iPad oder Tafel): **Spiel beitreten** und den Code mit den großen Buchstaben-Tasten
+   tippen (geht auch mit einer Tastatur), **oder** den QR-Code mit der Kamera scannen.
+4. Oben rechts steht immer **„Spiel UYRK · 2 Geräte“**. Ein Tipp darauf zeigt den Code und den QR-Code noch einmal
+   und erlaubt „Anderen Code eingeben“ oder „Spiel verlassen“.
+
+Gibt es zu einem getippten Code kein Spiel, sagt die App das und lässt das Gerät, wie es war. Ein Spiel, in dem länger
+als 12 Stunden nichts passiert ist, gilt als beendet: Sein Code wird wieder frei, der alte Stand wird nicht übernommen.
+Alte Codes und Links mit 10 Zeichen funktionieren auf bereits verbundenen Geräten weiter.
 
 Für alle verbundenen Geräte gemeinsam: gewürfelte Aufgaben (jedes Ergebnis bzw. jede Aufgabe kommt nur einmal, egal auf welchem
 iPad, und erscheint in der Farbe des iPads, das es gewürfelt hat), Aufgaben-Einstellungen und Topf, „Letzte zurücknehmen“ und „Neues Spiel“. Würfeln zwei iPads im selben
@@ -106,8 +114,8 @@ Gut zu wissen:
   Spiel aller beendet. Neues Spiel über ⚙️ → Spiel → **Neues Spiel**.
 - Ohne Verbindung würfelt ein iPad allein weiter. Nur in diesem Fall kann ein Ergebnis doppelt kommen.
 - Die Geräte tauschen über einen öffentlichen Test-Server (HiveMQ, als Ersatz EMQX) nur Aufgaben, Farben,
-  Aufgaben-Einstellungen und einen zufälligen Spielcode aus. Keine Namen, keine Gerätedaten.
-  Mathe-Bingo und ABC-Bingo haben getrennte Spielcodes.
+  Aufgaben-Einstellungen und den Spielcode und ein anonymes Lebenszeichen („Gerät da“) alle 20 Sekunden aus, damit der Chip die Geräte zählen kann.
+  Keine Namen, keine Gerätedaten. Mathe-Bingo und ABC-Bingo haben getrennte Spielcodes.
 
 ### Tafel-Ansicht (Beamer, Smartboard)
 
@@ -177,7 +185,7 @@ Versionsgeschichte auf GitHub erhalten.
 
 - Ohne „Mehrere iPads“ bleibt alles auf dem Gerät.
 - Beim Verbinden tauschen die Geräte über einen öffentlichen Test-Server (HiveMQ, als Ersatz EMQX) nur Aufgaben,
-  Farben, Aufgaben-Einstellungen und einen zufälligen Spielcode aus. Keine Namen, keine Gerätedaten.
+  Farben, Aufgaben-Einstellungen und den Spielcode aus. Keine Namen, keine Gerätedaten.
 - Schrift, Ansagen und Bibliotheken liegen im Repo, es werden keine fremden Schrift- oder Bibliotheks-Server
   (CDN) abgefragt.
 

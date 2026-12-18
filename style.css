@@ -616,3 +616,54 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 #drawer, #drawer *, #guide, #guide *, dialog, dialog *,
 #levels, #levels *:not(.lvl-ex) { font-weight: 400 !important; }
 #drawer #codeBig, #drawer #codeBig * { font-weight: 700 !important; }
+
+/* ---------- Verbinden mit 4 Buchstaben ---------- */
+#connect {
+  position: fixed; inset: 0; z-index: 225; background: var(--schleier);
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(0.8rem + env(safe-area-inset-top)) 0.8rem calc(0.8rem + env(safe-area-inset-bottom));
+}
+#connect[hidden] { display: none; }
+#connectInner {
+  width: 100%; max-width: 760px; max-height: 100%; overflow-y: auto; background: var(--karte); color: var(--text);
+  border-radius: var(--rundung-gross); padding: 1.2rem;
+}
+#connectBody h2 { margin: 0 0 0.4rem; font-size: clamp(1.3rem, 3.6vw, 1.8rem); }
+#connectBody .tiny { margin: 0.3rem 0 1rem; }
+.cgrid { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.ccard {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; text-align: left;
+  padding: 1rem; min-height: 8rem; border-radius: var(--rundung); background: var(--hg); color: var(--text);
+  border: 3px solid var(--rand);
+}
+.ccard .ct { font-size: 1.25rem; color: var(--akzent-text); }
+.ccard .cd { font-size: 0.95rem; color: var(--leise); }
+#connectCode {
+  font-size: clamp(3rem, 14vw, 6rem); letter-spacing: 0.25em; line-height: 1.1; text-align: center;
+  margin: 0.4rem 0; padding-left: 0.25em;
+}
+#connectQr { margin: 0 auto 0.8rem; }
+#connectBoxes { display: flex; justify-content: center; gap: 0.6rem; margin: 0.4rem 0 0.2rem; }
+.cbox {
+  width: clamp(56px, 14vw, 84px); height: clamp(68px, 17vw, 100px); border-radius: var(--rundung);
+  border: 3px solid var(--rand); background: var(--hg); display: flex; align-items: center; justify-content: center;
+  font-size: clamp(2rem, 8vw, 3.2rem);
+}
+.cbox.cur { border-color: var(--akzent-text); background: var(--auswahl); }
+.cmsg { min-height: 1.6rem; text-align: center; color: var(--hinweis-text); }
+#connectKeys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; }
+.ckey {
+  min-height: var(--knopf-hoehe); border-radius: var(--rundung); border: 2px solid var(--rand);
+  background: var(--karte); color: var(--text); font-size: 1.4rem;
+}
+.ckey.wide { grid-column: span 2; font-size: 1.05rem; }
+.cfoot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.cfoot .sbtn { padding: 0 1.4rem; }
+/* Chip oben rechts: Code und Zahl der Geräte, Tipp zeigt den Code und den QR-Code */
+#gameChip {
+  position: fixed; z-index: 60; min-height: 48px; padding: 0 1rem; border-radius: var(--rundung);
+  right: calc(0.8rem + env(safe-area-inset-right)); top: calc(0.8rem + env(safe-area-inset-top));
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+}
+#gameChip[hidden] { display: none; }
+#connect *:not(#connectCode):not(.cbox) { font-weight: 400 !important; }

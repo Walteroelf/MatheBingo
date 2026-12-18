@@ -39,6 +39,14 @@ let qrBoardVisible = false;
 let shown = { key: '', dots: false, result: false, ts: 0 };
 // „Alle Ergebnisse“ auf der Tafel, vom Würfel-iPad aus: unabhängig von der Aufgabe, jüngster Stand gewinnt
 let shownList = { on: false, ts: 0 };
+// Beim Starten oder Beitreten: erst prüfen, ob der Code frei ist bzw. ein Spiel dahinter liegt
+// probe = { mode: 'create' | 'join', found, tried: [Codes], triedOther, fixedServer, timer, backup }
+let probe = null;
+const seenDevices = {};   // Gerät → Zeitpunkt (lokal) der letzten Meldung auf dem Meldekanal
+let presenceTm = null;
+let presencePing = null;   // meldet dieses Gerät sofort (wenn ein neues Gerät auftaucht)
+const PRESENCE_EVERY_MS = 20000;
+const JOIN_GIVE_UP_MS = 14000;
 const pendingBy = {};   // Gerät → { keys, ts }: noch verdeckte Würfe anderer iPads
 
 const isOnline = () => !!(client && connected);
@@ -85,6 +93,8 @@ function loadLibs() {
 
 function disconnect() {
   clearTimeout(failTm);
+  clearInterval(presenceTm);
+  presencePing = null;
   if (client) { const c = client; client = null; c.end(true); }
   connected = false;
 }
@@ -119,13 +129,20 @@ function connect() {
       clearTimeout(failTm);
       save();
       sawMsg = false;
-      c.subscribe(TOPIC_PREFIX + net.code, { qos: 1 }, () => {
-        // Kein gespeicherter Stand auf dem Server? Dann ist unserer der erste.
-        setTimeout(() => { if (c === client && !sawMsg) publish(); }, 1500);
+      const main = TOPIC_PREFIX + net.code;
+      c.subscribe([main, main + '/p/+'], { qos: 1 }, () => {
+        // Beim Starten/Beitreten länger warten, bis der Server den gemerkten Stand geschickt hat
+        const wait = probe && probe.mode === 'join' ? 2500 : 1500;
+        setTimeout(() => { if (c === client) afterWait(); }, wait);
       });
+      startPresence(c);
       renderSync();
     });
-    c.on('message', (topic, msg) => { if (c === client) receive(msg.toString()); });
+    c.on('message', (topic, msg) => {
+      if (c !== client) return;
+      if (topic.startsWith(TOPIC_PREFIX + net.code + '/p/')) { onPresence(topic, msg.toString()); return; }
+      receive(msg.toString());
+    });
     c.on('close', () => {
       if (c !== client) return;
       connected = false;
@@ -137,9 +154,83 @@ function connect() {
   }).catch(() => renderSync());
 }
 
+// Nach dem Warten auf den gemerkten Stand: Code frei, vergeben, Spiel gefunden oder unbekannt?
+function afterWait() {
+  if (!probe) { if (!sawMsg) publish(); return; }   // Kein gespeicherter Stand: Unserer ist der erste.
+  const canTryOther = probe.mode === 'join' && !probe.triedOther && !probe.fixedServer && BROKERS.length > 1;
+  const out = probeOutcome(probe.mode, probe.found, canTryOther);
+  if (out === 'frei') { endProbe(); publish(); onGameReady(); }
+  else if (out === 'gefunden') { endProbe(); onGameReady(); }
+  else if (out === 'neuer-code' && probe.tried.length < 8) {
+    net.code = newCode(probe.tried);
+    probe.tried.push(net.code);
+    probe.found = false;
+    sawMsg = false;
+    save();
+    connect();
+  } else if (out === 'neuer-code') { endProbe(); publish(); onGameReady(); }   // alle Codes belegt (unwahrscheinlich)
+  else if (out === 'anderer-server') {
+    probe.triedOther = true;
+    probe.found = false;
+    net.server = (net.server + 1) % BROKERS.length;
+    connect();
+  } else failJoin();
+}
+
+function endProbe() {
+  if (probe) clearTimeout(probe.timer);
+  probe = null;
+}
+
+// Das Spiel gibt es nicht (oder keine Verbindung): zurück zum Stand von vorher
+function failJoin(reason = 'unbekannt') {
+  const b = probe && probe.backup;
+  endProbe();
+  disconnect();
+  net.code = b ? b.code : '';
+  net.server = b ? b.server : 0;
+  net.gen = b ? b.gen : ''; net.genTs = b ? b.genTs : 0; net.gameTs = b ? b.gameTs : 0;
+  state.history = b ? b.history : [];
+  state.current = null;
+  save();
+  renderSync();
+  if (net.code) connect();
+  if (typeof joinFailed === 'function') joinFailed(reason);
+}
+
+// ---------- Meldekanal: Wie viele Geräte sind im Spiel? ----------
+// Jedes Gerät meldet sich alle 20 Sekunden mit einem Zeitstempel. Es geht nichts weiter über diesen Kanal.
+
+function startPresence(c) {
+  clearInterval(presenceTm);
+  // hi: erste Meldung nach dem Verbinden. Alle anderen Geräte antworten darauf sofort.
+  const ping = (hi = false) => {
+    if (c !== client || !connected) return;
+    c.publish(`${TOPIC_PREFIX}${net.code}/p/${DEVICE}`, JSON.stringify(hi === true ? { t: Date.now(), hi: 1 } : { t: Date.now() }), { qos: 0 });
+    if (typeof renderGameChip === 'function') renderGameChip();
+  };
+  setTimeout(() => ping(true), 300);   // kurz warten, bis die Anmeldung am Kanal durch ist
+  presencePing = () => ping(false);
+  presenceTm = setInterval(() => ping(false), PRESENCE_EVERY_MS);
+}
+
+function onPresence(topic, payload = '') {
+  const id = topic.split('/').pop();
+  if (!/^[a-z0-9]{4,16}$/.test(id) || id === DEVICE) return;
+  let hi = false;
+  try { hi = !!JSON.parse(payload).hi; } catch { /* kein gültiges Paket: nur als Meldung zählen */ }
+  const isNew = !(id in seenDevices);
+  seenDevices[id] = Date.now();
+  // Ein neues Gerät soll gleich alle sehen, nicht erst nach 20 Sekunden: kurz danach selbst melden
+  if ((isNew || hi) && presencePing) setTimeout(presencePing, 100 + Math.random() * 400);
+  if (typeof renderGameChip === 'function') renderGameChip();
+}
+
+const deviceCount = () => countDevices(seenDevices, Date.now(), DEVICE);
+
 function publish() {
   if (!isOnline() || !net.code) return;
-  const msg = {
+  const msg = knownFields({
     gen: net.gen, genTs: net.genTs,
     game: gameOf(S), gameTs: net.gameTs,
     drawn: state.history,
@@ -148,13 +239,12 @@ function publish() {
     show: shown,
     showList: shownList,
     by: DEVICE,
-  };
+    at: Date.now(),
+  });
   client.publish(TOPIC_PREFIX + net.code, JSON.stringify(msg), { qos: 1, retain: true });
 }
 
 // ---------- Nachrichten anderer iPads ----------
-
-const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 
 function cleanTask(t) {
   if (!t || !OPS[t.op] || ![t.a, t.b, t.r, t.ts].every(isNum)) return null;
@@ -189,6 +279,10 @@ function receive(raw) {
   let m;
   try { m = JSON.parse(raw); } catch { return; }
   if (!m || typeof m.gen !== 'string' || !isNum(m.genTs) || !Array.isArray(m.drawn)) return;
+  if (probe) {
+    if (isStale(m, Date.now())) return;   // vergessenes altes Spiel: zählt nicht
+    if (!(probe.mode === 'create' && m.by === DEVICE)) probe.found = true;
+  }
   sawMsg = true;
   const sl = m.showList;
   if (sl && isNum(sl.ts) && sl.ts > shownList.ts) shownList = { on: !!sl.on, ts: sl.ts };
@@ -311,12 +405,21 @@ const boardUrl = () => `${shareUrl()}&tafel=1`;
 
 // Spielcode zum Abtippen: in Vierergruppen, Server 2 mit „-2“ am Ende
 function displayCode() {
+  if (isGameCode(net.code)) return net.code;
   return net.code.replace(/(.{4})(?=.)/g, '$1 ') + (net.server ? `-${net.server + 1}` : '');
 }
 
 // Liest einen abgetippten Code oder einen eingefügten Link → { code, server, board }
 function parseJoin(text) {
   const t = text.trim();
+  // Neue Codes (4 Buchstaben), abgetippt oder als Link
+  const r = codeFromText(t, location.href);
+  if (r && !r.legacy) {
+    let board = false;
+    if (t.includes('spiel=')) { try { board = new URL(t, location.href).searchParams.get('tafel') === '1'; } catch { /* egal */ } }
+    const fromLink = t.includes('spiel=');
+    return { code: r.code, server: BROKERS[r.server] ? r.server : 0, board, fixedServer: fromLink };
+  }
   if (t.includes('spiel=')) {
     try {
       const p = new URL(t, location.href).searchParams;
@@ -336,6 +439,15 @@ function parseJoin(text) {
 // Beitreten: Der eigene Stand wird verworfen, die erste Nachricht vom Server übernommen
 function joinGame(j) {
   if (j.code !== net.code) {
+    // Neue Codes werden erst geprüft: Gibt es das Spiel nicht, kommt der alte Stand zurück
+    const backup = net.code || state.history.length
+      ? { code: net.code, server: net.server, gen: net.gen, genTs: net.genTs, gameTs: net.gameTs, history: state.history }
+      : null;
+    endProbe();
+    probe = isGameCode(j.code)
+      ? { mode: 'join', found: false, tried: [], triedOther: false, fixedServer: !!j.fixedServer, backup,
+          timer: setTimeout(() => { if (probe && probe.mode === 'join') failJoin('keine-verbindung'); }, JOIN_GIVE_UP_MS) }
+      : null;
     disconnect();
     net.code = j.code;
     net.server = j.server;
@@ -348,9 +460,12 @@ function joinGame(j) {
 }
 
 function startShared() {
-  net.code = randomId(10);
+  endProbe();
+  net.code = newCode([net.lastCode]);
   net.server = 0;
+  probe = { mode: 'create', found: false, tried: [net.code], triedOther: false, fixedServer: false, backup: null, timer: null };
   creating = true;
+  for (const id of Object.keys(seenDevices)) delete seenDevices[id];
   if (!net.gameTs) net.gameTs = Date.now();
   if (!net.gen) { net.gen = randomId(10); net.genTs = Date.now(); }
   save();
@@ -359,7 +474,10 @@ function startShared() {
 }
 
 function leaveShared() {
+  endProbe();
   disconnect();
+  for (const id of Object.keys(seenDevices)) delete seenDevices[id];
+  if (net.code) net.lastCode = net.code;
   net.code = '';
   qrVisible = qrBoardVisible = false;
   save();
@@ -387,12 +505,12 @@ function renderSync() {
   $('#codeBig').hidden = !code;
   $('#codeBig').textContent = code ? displayCode() : '';
 
-  $('#shareTitle').textContent = code ? 'Weitere iPads dazuholen' : 'Gemeinsames Spiel starten';
+  $('#shareTitle').textContent = code ? 'Weitere Geräte dazuholen' : 'Neues Spiel starten';
   $('#shareDesc').textContent = code
-    ? 'Auf dem anderen iPad den QR-Code scannen, oder dort unter Zahnrad → Verbinden → „Einem Spiel beitreten“ den Spielcode von oben eintippen.'
-    : 'Mehrere iPads würfeln dann aus einem Topf, kein Ergebnis kommt doppelt.';
-  $('#btnShare').textContent = !code ? 'Gemeinsames Spiel starten'
-    : qrVisible ? 'QR-Code ausblenden' : 'QR-Code für weitere iPads zeigen';
+    ? 'Auf dem anderen Gerät „Spiel beitreten“ wählen und den Code von oben eintippen, oder den QR-Code scannen.'
+    : 'Du bekommst einen Code aus 4 Buchstaben. Mehrere Geräte würfeln dann aus einem Topf, kein Ergebnis kommt doppelt.';
+  $('#btnShare').textContent = !code ? 'Neues Spiel starten'
+    : qrVisible ? 'QR-Code ausblenden' : 'QR-Code für weitere Geräte zeigen';
   $('#qrBox').hidden = !(code && qrVisible);
   if (code && qrVisible && window.qrcode) renderQr($('#qr'), shareUrl());
   $('#joinBox').hidden = !!code;
@@ -410,29 +528,19 @@ function renderSync() {
   if (code && qrBoardVisible && window.qrcode) renderQr($('#qrBoard'), boardUrl());
   renderBoard();
   renderTafelBtns();
+  renderGameChip();
 }
 
 function bindSync() {
   $('#btnShare').addEventListener('click', () => {
-    if (!net.code) { startShared(); return; }
+    if (!net.code) { openConnect('menu'); startNewGame(); return; }
     qrVisible = !qrVisible;
     loadLibs().then(renderSync, renderSync);
   });
   $('#btnLeave').addEventListener('click', async () => {
     if (await askConfirm('Verbindung zu den anderen iPads trennen?')) leaveShared();
   });
-  $('#btnJoin').addEventListener('click', () => {
-    const input = $('#joinInput');
-    const j = parseJoin(input.value);
-    $('#joinError').hidden = !!j;
-    if (!j) return;
-    input.value = '';
-    joinGame(j);
-    backToTouch();
-    renderDrawer();
-    connect();
-  });
-  $('#joinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnJoin').click(); });
+  $('#btnJoinOpen').addEventListener('click', () => openConnect('join'));
   $('#btnBoardQr').addEventListener('click', () => {
     qrBoardVisible = !qrBoardVisible;
     loadLibs().then(renderSync, renderSync);

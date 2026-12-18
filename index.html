@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="design.css?v=3">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body class="game">
 <!-- Eigene Linien-Symbole (statt Emojis), siehe DESIGN.md -->
@@ -302,9 +302,9 @@
         </div>
 
         <div class="scard">
-          <h3 id="shareTitle">Gemeinsames Spiel starten</h3>
-          <div class="tiny" id="shareDesc">Mehrere iPads würfeln dann aus einem Topf, kein Ergebnis kommt doppelt.</div>
-          <button id="btnShare" class="sbtn bigbtn">Gemeinsames Spiel starten</button>
+          <h3 id="shareTitle">Neues Spiel starten</h3>
+          <div class="tiny" id="shareDesc">Du bekommst einen Code aus 4 Buchstaben. Mehrere Geräte würfeln dann aus einem Topf, kein Ergebnis kommt doppelt.</div>
+          <button id="btnShare" class="sbtn bigbtn">Neues Spiel starten</button>
           <div id="qrBox" class="qr-box" hidden>
             <div id="qr" class="qr"></div>
             <div class="tiny">Mit der Kamera eines anderen iPads scannen. Läuft die App dort vom Home-Bildschirm, stattdessen den Spielcode eintippen.</div>
@@ -312,13 +312,9 @@
         </div>
 
         <div class="scard" id="joinBox">
-          <h3>Einem Spiel beitreten</h3>
-          <div class="tiny">Den Spielcode eingeben, der auf dem anderen iPad unter Zahnrad → Verbinden steht.</div>
-          <div class="btnrow">
-            <input id="joinInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Spielcode">
-            <button id="btnJoin" class="sbtn">Beitreten</button>
-          </div>
-          <div class="tiny" id="joinError" hidden>Diesen Code kenne ich nicht. Er steht auf dem anderen iPad unter Zahnrad → Verbinden.</div>
+          <h3>Spiel beitreten</h3>
+          <div class="tiny">Du tippst den Code aus 4 Buchstaben ein, der auf einem anderen Gerät steht.</div>
+          <button id="btnJoinOpen" class="sbtn bigbtn">Spiel beitreten</button>
         </div>
 
         <div class="scard">
@@ -390,6 +386,14 @@
   </div>
 </div>
 
+<div id="connect" hidden>
+  <div id="connectInner" role="dialog" aria-label="Geräte verbinden">
+    <div id="connectBody"></div>
+  </div>
+</div>
+
+<button id="gameChip" class="schwebe" hidden></button>
+
 <dialog id="confirmDlg">
   <p id="confirmText"></p>
   <div class="dlg-actions">
@@ -400,9 +404,11 @@
 
 <script src="core.js?v=28"></script>
 <script src="sounds.js?v=19"></script>
-<script src="sync.js?v=9"></script>
+<script src="code.js?v=1"></script>
+<script src="sync.js?v=11"></script>
 <script src="guide.js?v=1"></script>
-<script src="app.js?v=46"></script>
+<script src="connect.js?v=1"></script>
+<script src="app.js?v=47"></script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
