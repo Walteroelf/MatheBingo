@@ -4,7 +4,9 @@
 <body>
 <pre id="out">läuft…</pre>
 <div id="result"></div>
+<script src="../core.js"></script>
 <script src="../code.js"></script>
+<script src="../sync.js"></script>
 <script>
 'use strict';
 // Kleine Testhilfe: jede Prüfung steht mit Name da, Fehler werden gezählt. Ergebnis steht in #result.
@@ -89,6 +91,86 @@ try {
     yes('gen' in msg && 'by' in msg && 'at' in msg, 'bekannte Felder fehlen');
   });
   test('Codeliste hat 21 Buchstaben (ca. 194 000 mögliche Codes)', () => eq(CODE_LETTERS.length, 21));
+
+  // ================= Etappe 2: eine Ansicht für alle Geräte =================
+
+  // ---- Wer darf jetzt würfeln? ----
+  const base = { allowed: true, rolling: false, hasCurrent: false, weiter: true, lockUntil: 0, now: 1000 };
+  test('canRollNow: Gerät mit „Würfeln erlaubt“ aus würfelt nie', () => yes(!canRollNow({ ...base, allowed: false })));
+  test('canRollNow: während des Würfelns nicht nochmal', () => yes(!canRollNow({ ...base, rolling: true })));
+  test('canRollNow: noch keine eigene Aufgabe = darf', () => yes(canRollNow(base)));
+  test('canRollNow: mit „Weiter“ erst nach Weiter (Aufgabe steht noch)', () => yes(!canRollNow({ ...base, hasCurrent: true })));
+  test('canRollNow: ohne „Weiter“ erst nach Ablauf der Sperrzeit', () => {
+    yes(!canRollNow({ ...base, hasCurrent: true, weiter: false, lockUntil: 5000, now: 4999 }));
+    yes(canRollNow({ ...base, hasCurrent: true, weiter: false, lockUntil: 5000, now: 5000 }));
+  });
+  test('canRollNow: Sperre „bis Ansage fertig“ (Unendlich) hält', () => yes(!canRollNow({ ...base, hasCurrent: true, weiter: false, lockUntil: Infinity })));
+
+  // ---- Was zeigt die Mitte? ----
+  test('playView: noch nichts gewürfelt = leer', () => eq(playView({ hasTask: false, rolling: false, allDone: false, emptyPot: false }), { center: 'leer', note: '' }));
+  test('playView: eine Aufgabe = Aufgabe', () => eq(playView({ hasTask: true, rolling: false, allDone: false, emptyPot: false }), { center: 'aufgabe', note: '' }));
+  test('playView: beim Würfeln = würfeln', () => eq(playView({ hasTask: true, rolling: true, allDone: false, emptyPot: false }).center, 'wuerfeln'));
+  test('playView: alle gewürfelt = Hinweis, letzte Aufgabe bleibt stehen', () => eq(playView({ hasTask: true, rolling: false, allDone: true, emptyPot: false }), { center: 'aufgabe', note: 'fertig' }));
+  test('playView: leerer Topf = Hinweis', () => eq(playView({ hasTask: false, rolling: false, allDone: false, emptyPot: true }), { center: 'leer', note: 'leerer-topf' }));
+
+  // ---- Punktebild und Ergebnis: Aus, Auf Knopf, Immer ----
+  test('showSetting: nur off, tap, always sind gültig', () => {
+    eq(showSetting('off', 'tap'), 'off'); eq(showSetting('tap', 'off'), 'tap'); eq(showSetting('always', 'off'), 'always');
+    for (const bad of ['x', '', null, undefined, 3, '<b>']) eq(showSetting(bad, 'tap'), 'tap', String(bad));
+  });
+  test('extrasMode: Aus = nichts, Auf Knopf = Knopf, Immer = gleich sichtbar', () => {
+    eq(extrasMode('off'), { button: false, inline: false });
+    eq(extrasMode('tap'), { button: true, inline: false });
+    eq(extrasMode('always'), { button: false, inline: true });
+  });
+
+  // ---- Aufdecken für alle ----
+  const K = '12|7|a';
+  test('revealState: gilt nur für die aktuelle Aufgabe', () => {
+    eq(revealState({ key: K, dots: true, result: false, ts: 1 }, { on: false, ts: 0 }, K), { dots: true, result: false, list: false });
+    eq(revealState({ key: K, dots: true, result: true, ts: 1 }, { on: false, ts: 0 }, '9|8|b'), { dots: false, result: false, list: false });
+  });
+  test('revealState: „Alle Ergebnisse“ gilt unabhängig von der Aufgabe', () => eq(revealState({ key: '', dots: false, result: false, ts: 0 }, { on: true, ts: 5 }, '').list, true));
+  test('toggleReveal: schaltet Punktebild ein und wieder aus, Ergebnis bleibt', () => {
+    let s = { key: '', dots: false, result: false, ts: 0 };
+    s = toggleReveal(s, K, 'dots', 10); eq(s, { key: K, dots: true, result: false, ts: 10 });
+    s = toggleReveal(s, K, 'result', 11); eq(s, { key: K, dots: true, result: true, ts: 11 });
+    s = toggleReveal(s, K, 'dots', 12); eq(s, { key: K, dots: false, result: true, ts: 12 });
+  });
+  test('toggleReveal: neue Aufgabe beginnt wieder zugedeckt', () => {
+    const s = toggleReveal({ key: K, dots: true, result: true, ts: 3 }, '9|8|b', 'dots', 4);
+    eq(s, { key: '9|8|b', dots: true, result: false, ts: 4 });
+  });
+  test('revealToResult: Punktebild zu, Ergebnis auf (Knopf im Punktebild-Fenster)', () => eq(revealToResult({ key: K, dots: true, result: false, ts: 2 }, K, 3), { key: K, dots: false, result: true, ts: 3 }));
+  test('popupsOpen: liegt das Ergebnis offen, ist nur dieses oben', () => {
+    eq(popupsOpen({ dots: true, result: true }), { dots: false, result: true });
+    eq(popupsOpen({ dots: true, result: false }), { dots: true, result: false });
+    eq(popupsOpen({ dots: false, result: false }), { dots: false, result: false });
+  });
+  test('nextTs: nie kleiner als der zuletzt gesehene, auch bei falscher Uhr', () => {
+    eq(nextTs(100, 50), 101); eq(nextTs(100, 500), 500); eq(nextTs(0, 7), 7);
+  });
+
+  // ---- Spiel-Einstellungen gehen an alle Geräte ----
+  test('GAME_KEYS enthält Punktebild und Ergebnis', () => yes(GAME_KEYS.includes('dotsShow') && GAME_KEYS.includes('resultShow')));
+  test('GAME_KEYS enthält nichts Gerätebezogenes (Farbe, Ton, Würfeln erlaubt)', () => {
+    for (const k of ['color', 'sound', 'volume', 'speech', 'canRoll', 'switchKey', 'trigger']) yes(!GAME_KEYS.includes(k), k);
+  });
+  test('cleanGame übernimmt gültige Punktebild-Einstellung', () => {
+    const g = cleanGame({ mode: 'plus', max: 10, rows: [], excluded: [], dotsShow: 'always', resultShow: 'off' });
+    eq([g.dotsShow, g.resultShow], ['always', 'off']);
+  });
+  test('cleanGame: ungültige oder fehlende Werte werden „Auf Knopf“', () => {
+    const g = cleanGame({ mode: 'plus', max: 10, rows: [], excluded: [], dotsShow: '<script>' });
+    eq([g.dotsShow, g.resultShow], ['tap', 'tap']);
+  });
+  test('Standard: Punktebild und Ergebnis „Auf Knopf“, Würfeln erlaubt', () => {
+    eq([DEFAULTS.dotsShow, DEFAULTS.resultShow, DEFAULTS.canRoll], ['tap', 'tap', true]);
+  });
+  test('Altgeräte: „Aus“ wird einmalig „Auf Knopf“, „Immer“ bleibt', () => {
+    eq(migrateShow({ dotsShow: 'off', resultShow: 'always' }), { dotsShow: 'tap', resultShow: 'always' });
+    eq(migrateShow({}), { dotsShow: 'tap', resultShow: 'tap' });
+  });
 } catch (e) {
   failed++; rows.push('FEHLER Tests konnten nicht laufen: ' + e.message);
 }
