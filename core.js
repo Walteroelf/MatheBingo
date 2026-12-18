@@ -90,7 +90,7 @@ function migrateShow(old = {}) {
 
 function loadStore() {
   let data = {};
-  try { data = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* leer */ }
+  try { data = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { /* leer */ }
   const settings = { ...DEFAULTS, ...(data.settings || {}) };
   // frühere Einstellung „Trommelwirbel aus“ übernehmen
   if (data.settings && data.settings.fxDrum === false && !data.settings.sound) settings.sound = 'aus';
@@ -136,7 +136,7 @@ function randomId(n) {
 }
 
 function saveStore(data) {
-  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch { /* privates Fenster o. Ä. */ }
+  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* privates Fenster o. Ä. */ }
 }
 
 // ---------- Aufgaben und Topf ----------

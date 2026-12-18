@@ -9,7 +9,7 @@ const CONFETTI_COLORS = ['#4DB2E6', '#46A84A', '#A6D27A', '#FFD100', '#F39200', 
 
 // Allererster Start auf diesem Gerät: noch nichts gespeichert (vor jedem save() feststellen)
 let firstRun = false;
-try { firstRun = localStorage.getItem(STORE) === null; } catch { /* privates Fenster: nicht zeigen */ }
+try { firstRun = localStorage.getItem(STORE) === null; } catch (e) { /* privates Fenster: nicht zeigen */ }
 
 const stored = loadStore();
 let S = stored.settings;
@@ -111,7 +111,7 @@ async function playVoice(t, run, delay = 0) {
   if (!audioCtx) return false;
   audioUsedAt = performance.now();
   let clips;
-  try { clips = await Promise.all(clipsFor(t).map(loadClip)); } catch { return false; }
+  try { clips = await Promise.all(clipsFor(t).map(loadClip)); } catch (e) { return false; }
   if (run !== speechRun) return true; // inzwischen abgebrochen
   const gain = audioCtx.createGain();
   gain.gain.value = S.volume;
@@ -143,7 +143,7 @@ function speakFallback(text) {
 
 function stopSpeech() {
   speechRun++;
-  for (const src of voiceSources) { try { src.stop(); } catch { /* schon zu Ende */ } }
+  for (const src of voiceSources) { try { src.stop(); } catch (e) { /* schon zu Ende */ } }
   voiceSources = [];
   voiceEndsAt = 0;
   if (hasSpeech) speechSynthesis.cancel();
@@ -171,7 +171,7 @@ const AUDIO_IDLE_MS = 90000;
 function newAudioContext() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* egal */ }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* egal */ }
   const old = audioCtx;
   audioCtx = new AC();
   resumeTries = 0;
@@ -179,7 +179,7 @@ function newAudioContext() {
   audioUsedAt = performance.now();
   clipCache.clear();   // Ansagen für den neuen Kontext frisch decodieren
   audioCtx.addEventListener('statechange', () => { if (audioCtx && audioCtx.state === 'running') resumeTries = 0; });
-  if (old) { try { old.close(); } catch { /* egal */ } }
+  if (old) { try { old.close(); } catch (e) { /* egal */ } }
 }
 
 // Muss in einem Tipp-Ereignis aufgerufen werden, sonst bleibt der Ton auf iPads stumm.
@@ -845,7 +845,7 @@ async function keepAwake() {
       wakeLock = null;
       await lock.release();
     }
-  } catch { wakeLock = null; /* ohne Erlaubnis oder Akku schwach: dann eben nicht */ }
+  } catch (e) { wakeLock = null; /* ohne Erlaubnis oder Akku schwach: dann eben nicht */ }
 }
 
 // ---------- Niveau wählen ----------
@@ -1005,7 +1005,7 @@ function exitFullscreen() {
     const exit = document.exitFullscreen || document.webkitExitFullscreen;
     const p = exit && exit.call(document);
     if (p && p.catch) p.catch(() => {});
-  } catch { /* schon beendet */ }
+  } catch (e) { /* schon beendet */ }
 }
 
 function requestFullscreen() {
@@ -1014,7 +1014,7 @@ function requestFullscreen() {
     const req = fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen;
     const p = req.call(fsTarget);
     if (p && p.catch) p.catch(() => {});
-  } catch { /* Vollbild nicht erlaubt – dann eben im Fenster */ }
+  } catch (e) { /* Vollbild nicht erlaubt – dann eben im Fenster */ }
 }
 
 // ---------- Ereignisse ----------

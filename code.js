@@ -30,17 +30,17 @@ function newCode(exclude = []) {
 
 // Eingabe aufräumen: Großbuchstaben, nur erlaubte Buchstaben, höchstens 4
 function normalizeCode(text) {
-  return String(text ?? '').toUpperCase().split('').filter((ch) => CODE_LETTERS.includes(ch)).join('').slice(0, 4);
+  return String(text == null ? '' : text).toUpperCase().split('').filter((ch) => CODE_LETTERS.includes(ch)).join('').slice(0, 4);
 }
 
 const isGameCode = (c) => typeof c === 'string' && c.length === 4 && [...c].every((ch) => CODE_LETTERS.includes(ch));
 
 // Aus abgetipptem Text oder einem Link den Code lesen → { code, server, legacy? } oder null
 function codeFromText(text, base = 'https://beispiel.invalid/') {
-  const t = String(text ?? '').trim();
+  const t = String(text == null ? '' : text).trim();
   if (t.includes('spiel=')) {
     let p;
-    try { p = new URL(t, base).searchParams; } catch { return null; }
+    try { p = new URL(t, base).searchParams; } catch (e) { return null; }
     const raw = p.get('spiel') || '';
     const server = /^[0-9]$/.test(p.get('server') || '') ? Number(p.get('server')) : 0;
     const up = raw.toUpperCase();

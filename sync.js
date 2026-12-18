@@ -217,7 +217,7 @@ function onPresence(topic, payload = '') {
   const id = topic.split('/').pop();
   if (!/^[a-z0-9]{4,16}$/.test(id) || id === DEVICE) return;
   let hi = false;
-  try { hi = !!JSON.parse(payload).hi; } catch { /* kein gültiges Paket: nur als Meldung zählen */ }
+  try { hi = !!JSON.parse(payload).hi; } catch (e) { /* kein gültiges Paket: nur als Meldung zählen */ }
   const isNew = !(id in seenDevices);
   seenDevices[id] = Date.now();
   // Ein neues Gerät soll gleich alle sehen, nicht erst nach 20 Sekunden: kurz danach selbst melden
@@ -277,7 +277,7 @@ function replaceEntry(t) {
 
 function receive(raw) {
   let m;
-  try { m = JSON.parse(raw); } catch { return; }
+  try { m = JSON.parse(raw); } catch (e) { return; }
   if (!m || typeof m.gen !== 'string' || !isNum(m.genTs) || !Array.isArray(m.drawn)) return;
   if (probe) {
     if (isStale(m, Date.now())) return;   // vergessenes altes Spiel: zählt nicht
@@ -415,7 +415,7 @@ function parseJoin(text) {
   const r = codeFromText(t, location.href);
   if (r && !r.legacy) {
     let board = false;
-    if (t.includes('spiel=')) { try { board = new URL(t, location.href).searchParams.get('tafel') === '1'; } catch { /* egal */ } }
+    if (t.includes('spiel=')) { try { board = new URL(t, location.href).searchParams.get('tafel') === '1'; } catch (e) { /* egal */ } }
     const fromLink = t.includes('spiel=');
     return { code: r.code, server: BROKERS[r.server] ? r.server : 0, board, fixedServer: fromLink };
   }
@@ -426,7 +426,7 @@ function parseJoin(text) {
       if (c && CODE_RE.test(c)) {
         return { code: c, server: BROKERS[p.get('server')] ? Number(p.get('server')) : 0, board: p.get('tafel') === '1' };
       }
-    } catch { /* kein gültiger Link */ }
+    } catch (e) { /* kein gültiger Link */ }
     return null;
   }
   const m = t.toLowerCase().replace(/\s+/g, '').match(/^([a-z0-9]{6,20})(?:-([1-9]))?$/);

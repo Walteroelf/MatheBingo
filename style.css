@@ -39,7 +39,7 @@ body.game {
   overscroll-behavior: none;
 }
 .screen {
-  position: fixed; inset: 0;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
 }
@@ -91,7 +91,7 @@ body.game {
 }
 #repeatHint.show { opacity: 1; }
 
-#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 58; }
+#confetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 58; }
 
 /* Punktebilder: erste Zahl dunkelblau, zweite Zahl weiß mit dunkelblauem Rand */
 .dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2.5vmin; pointer-events: none; }
@@ -126,7 +126,7 @@ body.game {
 
 /* ---------- Einstellungen ---------- */
 #drawer {
-  position: fixed; inset: 0; background: var(--schleier);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--schleier);
   z-index: 70; display: flex; align-items: flex-end;
 }
 #drawerInner {
@@ -264,7 +264,7 @@ select {
 
 /* Anleitung (aus README.md) über dem Menü */
 #guide {
-  position: fixed; inset: 0; z-index: 210; background: var(--schleier);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 210; background: var(--schleier);
   display: flex; align-items: center; justify-content: center;
   padding: calc(0.8rem + env(safe-area-inset-top)) 0.8rem calc(0.8rem + env(safe-area-inset-bottom));
 }
@@ -365,7 +365,7 @@ select {
 #boardExtras .array { --d: clamp(7px, 1.9vmin, 22px); }
 /* Ergebnis als großes Pop-up über der Tafel (Hintergrund = Farbe des iPads) */
 #resultPop {
-  position: fixed; inset: 0; z-index: 65; background: var(--schleier);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 65; background: var(--schleier);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 #resultPop[hidden] { display: none; }
@@ -381,7 +381,7 @@ select {
   background: var(--weiss); border-radius: 0.15em; padding: 0 0.25em; margin-top: 0.1em;
 }
 #dotsPop {
-  position: fixed; inset: 0; z-index: 64; background: var(--schleier);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 64; background: var(--schleier);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 #dotsPop[hidden] { display: none; }
@@ -517,7 +517,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 
 /* Niveau wählen (erster Start, Zahnrad → Aufgaben) */
 #levels {
-  position: fixed; inset: 0; z-index: 220; background: var(--schleier);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 220; background: var(--schleier);
   display: flex; align-items: center; justify-content: center;
   padding: calc(0.8rem + env(safe-area-inset-top)) 0.8rem calc(0.8rem + env(safe-area-inset-bottom));
 }
@@ -550,7 +550,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 
 /* ---------- Verbinden mit 4 Buchstaben ---------- */
 #connect {
-  position: fixed; inset: 0; z-index: 225; background: var(--schleier);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 225; background: var(--schleier);
   display: flex; align-items: center; justify-content: center;
   padding: calc(0.8rem + env(safe-area-inset-top)) 0.8rem calc(0.8rem + env(safe-area-inset-bottom));
 }
