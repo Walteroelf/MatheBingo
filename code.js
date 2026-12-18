@@ -87,3 +87,47 @@ const KNOWN_FIELDS = ['gen', 'genTs', 'game', 'gameTs', 'drawn', 'pending', 'sho
 function knownFields(msg) {
   return Object.fromEntries(Object.entries(msg).filter(([k]) => KNOWN_FIELDS.includes(k)));
 }
+
+// ================= Eine Ansicht für alle Geräte =================
+
+// Darf dieses Gerät jetzt würfeln? Jedes Gerät darf, solange „Würfeln erlaubt“ an ist.
+// Steht noch die eigene Aufgabe da: mit „Weiter“ erst nach Weiter, sonst nach der Sperrzeit.
+function canRollNow({ allowed, rolling, hasCurrent, weiter, lockUntil, now }) {
+  if (!allowed || rolling) return false;
+  if (!hasCurrent) return true;
+  return !weiter && now >= lockUntil;
+}
+
+// Was zeigt die Mitte der Spielfläche? center: leer | wuerfeln | aufgabe, note: Hinweis darunter
+function playView({ hasTask, rolling, allDone, emptyPot }) {
+  if (rolling) return { center: 'wuerfeln', note: '' };
+  const center = hasTask ? 'aufgabe' : 'leer';
+  if (emptyPot) return { center, note: 'leerer-topf' };
+  return { center, note: allDone ? 'fertig' : '' };
+}
+
+// Punktebild und Ergebnis: Aus, Auf Knopf (Fenster auf Tipp) oder Immer (gleich sichtbar)
+const SHOW_SETTINGS = ['off', 'tap', 'always'];
+const showSetting = (v, fallback = 'tap') => (SHOW_SETTINGS.includes(v) ? v : fallback);
+const extrasMode = (setting) => ({ button: setting === 'tap', inline: setting === 'always' });
+
+// ---------- Aufdecken: gilt für alle Geräte gleich ----------
+// shown: { key, dots, result, ts } für die Aufgabe `key`; list: { on, ts } für „Alle Ergebnisse“.
+const nextTs = (prev, now = Date.now()) => Math.max(now, prev + 1);   // nie kleiner als der zuletzt gesehene Wert
+
+function revealState(shown, list, key) {
+  const same = !!key && !!shown && shown.key === key;
+  return { dots: same && !!shown.dots, result: same && !!shown.result, list: !!(list && list.on) };
+}
+
+function toggleReveal(shown, key, what, ts) {
+  const same = shown && shown.key === key;
+  const next = { key, dots: same && !!shown.dots, result: same && !!shown.result, ts };
+  next[what] = !next[what];
+  return next;
+}
+
+const revealToResult = (shown, key, ts) => ({ key, dots: false, result: true, ts });
+
+// Liegt das Ergebnis offen, ist nur dieses Fenster oben
+const popupsOpen = (reveal) => ({ dots: !!reveal.dots && !reveal.result, result: !!reveal.result });

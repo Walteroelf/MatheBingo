@@ -340,21 +340,8 @@ function taskHtml(t) {
   return `<span class="n">${t.a}</span><span class="${opCls}">${OPS[t.op].sym}</span><span class="n">${t.b}</span>`;
 }
 
-function showScreen(name) {
-  $('#screenTouch').hidden = name !== 'touch';
-  $('#screenTask').hidden = name !== 'task';
-  $('#screenDone').hidden = name !== 'done';
-  $('#screenBoard').hidden = name !== 'board';
-  if (name !== 'board') $('#dotsPop').hidden = $('#resultPop').hidden = true;
-  renderFullscreen();
-  renderTafelBtns();
-}
-
-function renderTouchCount() {
-  const el = $('#touchCount');
-  el.textContent = countText();
-  el.hidden = doneCount() === 0;
-}
+// Eine Spielfläche für alle Geräte (renderBoard). Es gibt keine getrennten Bildschirme mehr.
+const colorSpan = (html, hex) => `<span style="background:${hex}">${html}</span>`;
 
 // Rollt mindestens ROLL_MS lang, mit mehreren iPads weiter, bis der Server die Aufgabe bestätigt
 function rollAnimation(el) {
@@ -365,7 +352,7 @@ function rollAnimation(el) {
     (function frame(now) {
       const elapsed = now - t0;
       if (elapsed >= nextAt) {
-        el.innerHTML = taskHtml(pick(pool.tasks));
+        el.innerHTML = colorSpan(taskHtml(pick(pool.tasks)), COLORS[S.color].hex);
         idx++;
         nextAt = idx < ROLL_MS.length ? ROLL_MS[idx] : elapsed + 120;
       }
@@ -375,79 +362,47 @@ function rollAnimation(el) {
   });
 }
 
-function showDone(title, hint) {
-  $('#doneTitle').textContent = title;
-  $('#doneHint').textContent = hint;
-  showScreen('done');
-  $('#btnWeiter').hidden = false;
-}
-
-const showAllDone = () => showDone('Alle Aufgaben wurden gewürfelt!', net.code
-  ? 'Neues Spiel über das Zahnrad → Spiel → Neues Spiel.'
-  : 'Drücke „Weiter“, um neu zu starten.');
+// Alles für canRollNow (code.js) an einer Stelle
+const rollCtx = () => ({
+  allowed: S.canRoll, rolling: state.rolling, hasCurrent: !!state.current,
+  weiter: S.weiter, lockUntil, now: Date.now(),
+});
 
 async function roll() {
-  if (state.rolling || net.boardMode) return;
+  if (state.rolling || !S.canRoll) return;
   initAudio();   // im Tipp-Ereignis, danach kurz auf den Ton warten (audioReady)
-  if (!pool.topf.length) {
-    showDone('Keine Zahlen im Topf.', 'Über das Zahnrad unten links Zahlen in den Topf legen.');
-    return;
-  }
-  if (!leftInTopf().length) { showAllDone(); return; }
+  if (!pool.topf.length || !leftInTopf().length) { renderBoard(); return; }   // Hinweis steht auf der Spielfläche
 
   stopLock();
   state.rolling = true;
   makeClaim();   // Ergebnis gleich reservieren (sync.js), aufgedeckt wird nach dem Rollen
   stopSpeech();
   stopConfetti();
-  $('#screenTask').style.background = COLORS[S.color].hex;
-  showScreen('task');
-  showExtras(null);
-  $('#btnWeiter').hidden = true;
-  const el = $('#task');
-  $('#dots').innerHTML = '';
-  el.classList.add('rolling');
+  renderBoard();
+  const el = $('#boardLast');
   await audioReady();
   const out = soundOut();
   if (out) currentSound().roll(audioCtx, out, audioCtx.currentTime + 0.02, rollTicks());
   await rollAnimation(el);
-  el.classList.remove('rolling');
   const t = releaseClaim();
   if (!t) {
-    // Andere iPads haben inzwischen die letzten Ergebnisse gewürfelt
+    // Andere Geräte haben inzwischen die letzten Ergebnisse gewürfelt
     state.rolling = false;
-    showAllDone();
-    renderTouchCount();
+    renderBoard();
     return;
   }
   if (out) currentSound().finale(audioCtx, out, audioCtx.currentTime + 0.01);
   state.current = t;
   save();
-
-  el.innerHTML = taskHtml(t);
-  showExtras(t);
   state.rolling = false;
-  renderTafelBtns();
-  renderTouchCount();
+  renderBoard();
   confetti();
   if (S.weiter) {
-    $('#btnWeiter').hidden = false;
     announce(t, currentSound().speechDelay);
   } else {
     lockUntil = Infinity;   // bis klar ist, wann die Ansage endet
     announce(t, currentSound().speechDelay).then(() => { if (state.current === t) startLock(); });
   }
-}
-
-// Punktebild und Ergebnis unter der Aufgabe: aus, auf Antippen (Knopf) oder immer
-function showExtras(t) {
-  const dots = t ? dotsHtml(t) : '';
-  $('#dots').innerHTML = S.dotsShow === 'always' ? dots : '';
-  $('#btnDots').hidden = !(dots && S.dotsShow === 'tap');
-  $('#result').textContent = t ? `= ${t.r}` : '';
-  $('#result').hidden = !(t && S.resultShow === 'always');
-  $('#btnResult').hidden = !(t && S.resultShow === 'tap');
-  $('#screenTask').classList.toggle('noextras', S.dotsShow === 'off' && S.resultShow === 'off');
 }
 
 function repeatCurrent() {
@@ -463,22 +418,20 @@ function weiter() {
   if (state.rolling) return;
   stopSpeech();
   stopConfetti();
-  $('#btnWeiter').hidden = true;
-  // Alle gewürfelt: allein startet „Weiter“ neu. Mit mehreren iPads setzt nur die Lehrkraft
-  // über ⚙️ zurück, damit kein Kind das Spiel aller beendet.
-  if (!$('#screenDone').hidden && pool.topf.length && !net.code) newRound();
-  renderTouchCount();
-  showScreen('touch');
+  stopLock();
+  // Alle gewürfelt: allein startet „Weiter“ neu. Mit mehreren Geräten setzt nur die Lehrkraft
+  // über das Zahnrad zurück, damit kein Kind das Spiel aller beendet.
+  if (pool.topf.length && !leftInTopf().length && !net.code) newRound();
+  state.current = null;
+  renderBoard();
 }
 
+// Zurück in den Ausgangszustand: eigene Aufgabe vergessen, Spielfläche neu zeichnen
 function backToTouch() {
   stopSpeech();
   stopConfetti();
   stopLock();
   state.current = null;
-  $('#btnWeiter').hidden = true;
-  showScreen(net.boardMode ? 'board' : 'touch');
-  renderTouchCount();
   renderBoard();
 }
 
@@ -506,133 +459,120 @@ function undoLast() {
 function onRemote(roundChanged) {
   save();
   if (roundChanged && !state.rolling) backToTouch();
-  renderTouchCount();
   renderBoard();
-  renderTafelBtns();   // Fernbedienung: Stand von Tafel oder anderem iPad übernehmen
   if (!$('#drawer').hidden) renderDrawer();
 }
 
-// ---------- Tafel-Fernbedienung ----------
-// Einstellung „Tafel-Fernbedienung“: unten in der Mitte ein Knopf „Tafel“, nur wenn dieses iPad verbunden ist.
-// Er öffnet drei Schalter für alle Tafeln (sync.js: shown, shownList): Punktebild und Ergebnis der aktuellen
-// Aufgabe (bei der nächsten Aufgabe wieder zugedeckt) sowie „Alle Ergebnisse“.
+// ---------- Spielfläche: für alle Geräte gleich ----------
+// Zeigt die neueste Aufgabe groß, darunter Punktebild und Ergebnis (Aus, Auf Knopf, Immer – gilt für das ganze Spiel)
+// und „Alle Ergebnisse“. Aufdecken gilt für alle Geräte gleich (sync.js: shown, shownList).
 
 const entryId = (t) => `${t.r}|${t.ts}|${t.by}`;
-// Zeitstempel für Aufdecken/Zudecken: nie kleiner als der zuletzt gesehene, auch wenn die Uhren der Geräte abweichen
-const nextTs = (prev) => Math.max(Date.now(), prev + 1);
-let tafelOpen = false;
 
-// Aufgabe, die die Tafel gerade groß zeigt: die neueste sichtbare
+// Aufgabe, die alle Geräte gerade groß zeigen: die neueste sichtbare
 const boardTask = () => { const l = visibleHistory(); return l[l.length - 1] || null; };
 
-function renderTafelBtns(t = boardTask()) {
-  // Immer da, wo es ein gemeinsames Spiel gibt (auch auf „Bitte berühren“); ohne Verbindung nur blass
-  const on = !!(S.tafelRemote && net.code && !net.boardMode && !state.rolling && $('#screenBoard').hidden);
-  $('#tafelBtns').hidden = !on;
-  $('#tafelBtns').classList.toggle('offline', on && !isOnline());
-  if (!on) tafelOpen = false;
-  $('#tafelPanel').hidden = !tafelOpen;
-  $('#btnTafel').setAttribute('aria-expanded', String(tafelOpen));
-  $('#btnTafel').classList.toggle('open', tafelOpen);
-  const same = !!(on && t && shown.key === entryId(t));
-  $('#btnTafelDots').hidden = $('#btnTafelResult').hidden = !t;
-  $('#btnTafelDots').classList.toggle('on', same && shown.dots);
-  $('#btnTafelResult').classList.toggle('on', same && shown.result);
-  $('#btnTafelList').classList.toggle('on', shownList.on);
-}
-
-function tafelToggle(what) {
+function revealToggle(what) {
   const t = boardTask();
-  if (!t || !isOnline()) return;
-  const key = entryId(t);
-  shown = { key, dots: shown.key === key && shown.dots, result: shown.key === key && shown.result, ts: nextTs(shown.ts) };
-  shown[what] = !shown[what];
-  renderTafelBtns();
-  publish();
-}
-
-function tafelToggleList() {
-  if (!isOnline()) return;
-  shownList = { on: !shownList.on, ts: nextTs(shownList.ts) };
-  renderTafelBtns();
-  publish();
-}
-
-// ---------- Tafel-Ansicht ----------
-
-let boardShownLast = null;
-let boardListOpen = false;   // „Alle Ergebnisse“ gedrückt (auf der Tafel oder per Fernbedienung)
-let boardListTs = 0;         // Stand der Fernbedienung, der zuletzt übernommen wurde
-// Aufgedeckt auf der Tafel, gilt nur für die neueste Aufgabe und nur auf diesem Gerät
-let boardReveal = { key: '', dots: false, result: false, shownTs: 0 };
-
-function renderBoardExtras(t) {
-  const dots = t ? dotsHtml(t) : '';
-  $('#btnBoardDots').hidden = !dots || boardReveal.dots;
-  $('#btnBoardResult').hidden = !t || boardReveal.result;
-  // Punktebild groß im Pop-up (mit Knopf zum Ergebnis). Ist auch das Ergebnis offen, liegt es darüber.
-  const dpop = $('#dotsPop');
-  dpop.hidden = !(dots && boardReveal.dots && !boardReveal.result);
-  dpop.innerHTML = dots ? `<div class="pop-box" style="background:${colorOf(t)}"><div class="pop-task">${taskHtml(t)}</div>
-    <div class="dots">${dots}</div><button id="btnPopResult" class="result-btn">Ergebnis zeigen</button></div>` : '';
-  // Ergebnis groß im Pop-up, Antippen schließt es wieder
-  const pop = $('#resultPop');
-  pop.hidden = !(t && boardReveal.result);
-  pop.innerHTML = t ? `<div class="pop-box" style="background:${colorOf(t)}"><div class="pop-task">${taskHtml(t)}</div>
-    <div class="pop-res">= ${t.r}</div></div>` : '';
-}
-
-function setBoardReveal(what, on) {
-  boardReveal[what] = on;
-  const list = visibleHistory();
-  renderBoardExtras(list[list.length - 1] || null);
-  // Die iPad-Fernbedienung soll wissen, was die Tafel gerade zeigt
-  if (boardReveal.key) {
-    shown = { key: boardReveal.key, dots: boardReveal.dots, result: boardReveal.result, ts: nextTs(shown.ts) };
-    boardReveal.shownTs = shown.ts;
-    publish();
-  }
-}
-
-// „Alle Ergebnisse“ auf der Tafel selbst ein- oder ausschalten und den Stand weitergeben
-function setBoardList(on) {
-  boardListOpen = on;
-  shownList = { on, ts: nextTs(shownList.ts) };
-  boardListTs = shownList.ts;
+  if (!t) return;
+  shown = toggleReveal(shown, entryId(t), what, nextTs(shown.ts));
   renderBoard();
   publish();
 }
+
+function showResultNow() {
+  const t = boardTask();
+  if (!t) return;
+  shown = revealToResult(shown, entryId(t), nextTs(shown.ts));
+  renderBoard();
+  publish();
+}
+
+function listToggle(on) {
+  shownList = { on, ts: nextTs(shownList.ts) };
+  renderBoard();
+  publish();
+}
+
+function startTexts() {
+  if (!S.canRoll) return ['Warten auf die erste Aufgabe', 'Dieses Gerät zeigt nur an.'];
+  return S.trigger === 'switch' ? ['Bitte Taster drücken', 'Drücke den Taster, um eine Aufgabe zu würfeln']
+    : S.trigger === 'both' ? ['Bitte berühren', 'Tippe oder drücke den Taster, um eine Aufgabe zu würfeln']
+      : ['Bitte berühren', 'Tippe, um eine Aufgabe zu würfeln'];
+}
+
+let boardShownLast = null;
 
 function renderBoard() {
   const list = visibleHistory();
   const last = list[list.length - 1] || null;
-  $('#boardCount').textContent = net.code ? countText() : 'Nicht verbunden: Zahnrad → Verbinden';
+  const emptyPot = !pool.topf.length;
+  const allDone = !emptyPot && !leftInTopf().length && list.length > 0;
+  const view = playView({ hasTask: !!last, rolling: state.rolling, allDone, emptyPot });
+  const task = view.center === 'aufgabe' ? last : null;
+
+  // Zähler
+  const count = $('#boardCount');
+  count.textContent = countText();
+  count.hidden = state.rolling || doneCount() === 0;
+
+  // Mitte: Start-Text, rollende oder gewürfelte Aufgabe
   const lastEl = $('#boardLast');
-  lastEl.innerHTML = last ? `<span style="background:${colorOf(last)}">${taskHtml(last)}</span>` : '';
-  if (last && last !== boardShownLast && !$('#screenBoard').hidden) {
-    lastEl.classList.remove('pop');
-    void lastEl.offsetWidth;   // Animation neu starten
-    lastEl.classList.add('pop');
+  lastEl.classList.toggle('rolling', view.center === 'wuerfeln');
+  lastEl.classList.toggle('leer', view.center === 'leer');
+  if (view.center === 'leer') {
+    const [title, hint] = startTexts();
+    lastEl.innerHTML = `<span class="start">${title}<small>${hint}</small></span>`;
+  } else if (view.center === 'aufgabe') {
+    lastEl.innerHTML = colorSpan(taskHtml(last), colorOf(last));
+    if (last !== boardShownLast) {
+      lastEl.classList.remove('pop');
+      void lastEl.offsetWidth;   // Animation neu starten
+      lastEl.classList.add('pop');
+    }
   }
-  boardShownLast = last;
-  // Neue Aufgabe: Punktebild und Ergebnis wieder zudecken
-  const key = last ? `${last.r}|${last.ts}|${last.by}` : '';
-  if (key !== boardReveal.key) boardReveal = { key, dots: false, result: false, shownTs: 0 };
-  // Vom Würfel-iPad aufgedeckt (nur einmal übernehmen, danach gilt wieder das Antippen auf der Tafel)
-  if (key && shown.key === key && shown.ts > boardReveal.shownTs) {
-    boardReveal = { key, dots: shown.dots, result: shown.result, shownTs: shown.ts };
-  }
-  renderBoardExtras(last);
-  // Alle bisherigen Ergebnisse, nach Größe sortiert (zum Prüfen beim Bingo), nur auf Knopfdruck
+  boardShownLast = view.center === 'aufgabe' ? last : null;
+
+  // Punktebild und Ergebnis
+  const dm = extrasMode(S.dotsShow), rm = extrasMode(S.resultShow);
+  const dots = task ? dotsHtml(task) : '';
+  const reveal = revealState(shown, shownList, task ? entryId(task) : '');
+  const pops = popupsOpen(reveal);
+  $('#dots').innerHTML = dm.inline ? dots : '';
+  $('#result').textContent = task ? `= ${task.r}` : '';
+  $('#result').hidden = !(task && rm.inline);
+  $('#btnBoardDots').hidden = !(task && dots && dm.button);
+  $('#btnBoardResult').hidden = !(task && rm.button);
+  $('#screenBoard').classList.toggle('noextras',
+    !(task && ((dots && (dm.button || dm.inline)) || rm.button || rm.inline)));
+  const dpop = $('#dotsPop');
+  dpop.hidden = !(task && dots && dm.button && pops.dots);
+  dpop.innerHTML = task && dots ? `<div class="pop-box" style="background:${colorOf(task)}"><div class="pop-task">${taskHtml(task)}</div>
+    <div class="dots">${dots}</div>${rm.button ? '<button id="btnPopResult" class="result-btn">Ergebnis zeigen</button>' : ''}</div>` : '';
+  const pop = $('#resultPop');
+  pop.hidden = !(task && rm.button && pops.result);
+  pop.innerHTML = task ? `<div class="pop-box" style="background:${colorOf(task)}"><div class="pop-task">${taskHtml(task)}</div>
+    <div class="pop-res">= ${task.r}</div></div>` : '';
+
+  // Hinweis unter der Aufgabe
+  const note = $('#boardNote');
+  note.hidden = !view.note;
+  note.textContent = view.note === 'fertig'
+    ? (net.code ? 'Alle Aufgaben wurden gewürfelt! Neues Spiel: Zahnrad → Spiel → Neues Spiel.' : 'Alle Aufgaben wurden gewürfelt! Drücke „Weiter“, um neu zu starten.')
+    : view.note === 'leerer-topf' ? 'Keine Zahlen im Topf. Über das Zahnrad Zahlen in den Topf legen.' : '';
+
+  // „Weiter“: nach der eigenen Aufgabe (wenn eingeschaltet) und am Ende des Spiels allein
+  $('#btnWeiter').hidden = state.rolling || !((state.current && S.weiter) || (view.note === 'fertig' && !net.code));
+
+  // Alle bisherigen Ergebnisse, nach Größe sortiert (zum Prüfen beim Bingo)
   const byResult = new Map();
   for (const t of list) byResult.set(t.r, t);
   const results = [...byResult.keys()].sort((x, y) => x - y);
-  if (shownList.ts > boardListTs) { boardListOpen = shownList.on; boardListTs = shownList.ts; }
-  if (!results.length) boardListOpen = false;
+  const listOpen = reveal.list && results.length > 0;
   $('#btnBoardList').hidden = !results.length;
-  $('#btnBoardList').textContent = boardListOpen ? 'Ergebnisse ausblenden' : 'Alle Ergebnisse';
+  $('#btnBoardList').textContent = listOpen ? 'Ergebnisse ausblenden' : 'Alle Ergebnisse';
   const listEl = $('#boardList');
-  listEl.hidden = !boardListOpen;
+  listEl.hidden = !listOpen;
   listEl.classList.toggle('many', results.length > 30);
   listEl.innerHTML = results.map((r) => {
     const t = byResult.get(r);
@@ -674,17 +614,13 @@ let swallowClick = false;
 
 const tapOK = () => S.trigger !== 'switch';
 const switchOK = () => S.trigger !== 'tap';
-const isDone = () => !$('#screenDone').hidden;
 
 // Klick, der vom Maus-Taster kommt (nicht vom Finger)
 const switchClick = () => S.switchKey === 'mouse' && switchOK() && lastPointer === 'mouse';
 
 function switchPress() {
-  if (state.rolling || net.boardMode || !$('#drawer').hidden || !$('#guide').hidden || !$('#levels').hidden || !$('#connect').hidden || $('#confirmDlg').open || isDone()) return;
-  // Auf „Bitte berühren“ immer. Steht eine Aufgabe da: nur ohne „Weiter“ und nach der Sperrzeit.
-  // (Nicht an state.current festmachen: Das bleibt nach „Weiter“ gesetzt.)
-  const onStart = !$('#screenTouch').hidden;
-  if (!onStart && (S.weiter || Date.now() < lockUntil)) return;
+  if (!$('#drawer').hidden || !$('#guide').hidden || !$('#levels').hidden || !$('#connect').hidden || $('#confirmDlg').open) return;
+  if (!canRollNow(rollCtx())) return;   // Würfeln erlaubt? Eigene Aufgabe: mit „Weiter“ erst nach Weiter, sonst nach der Sperrzeit
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   roll();
 }
@@ -709,18 +645,12 @@ function learnDone(k) {
   renderDrawer();
 }
 
-// Antippen der Aufgabe: ohne „Weiter“ nach der Sperrzeit neu würfeln, sonst nochmal vorlesen
-function taskTap() {
-  if (switchClick() || state.rolling || !state.current) return;
-  if (!S.weiter && tapOK() && Date.now() >= lockUntil) { roll(); return; }
+// Tippen auf die Spielfläche (nicht auf Knöpfe): würfeln, wenn erlaubt, sonst die Ansage wiederholen
+function screenTap(e) {
+  if (e.target.closest('button, #boardList')) return;
+  if (switchClick() || state.rolling) return;
+  if (tapOK() && canRollNow(rollCtx())) { roll(); return; }
   repeatCurrent();
-}
-
-function renderStartText() {
-  $('#startTitle').textContent = S.trigger === 'switch' ? 'Bitte Taster drücken' : 'Bitte berühren';
-  $('#startHint').textContent = S.trigger === 'switch' ? 'Drücke den Taster, um eine Aufgabe zu würfeln'
-    : S.trigger === 'both' ? 'Tippe oder drücke den Taster, um eine Aufgabe zu würfeln'
-      : 'Tippe, um eine Aufgabe zu würfeln';
 }
 
 function renderSwitch() {
@@ -738,7 +668,7 @@ function renderSwitch() {
   $('#optWeiter').checked = S.weiter;
   $('#lockRow').hidden = S.weiter;
   for (const b of $$('#lockSeg [data-lock]')) b.classList.toggle('on', +b.dataset.lock === S.lockSec);
-  renderStartText();
+  renderBoard();   // der Start-Text hängt am Taster
 }
 
 function bindSwitch() {
@@ -785,7 +715,7 @@ function bindSwitch() {
       return;
     }
     if (!switchOK() || S.switchKey !== 'mouse') return;
-    if (e.target.closest('#drawer, #guide, #levels, #connect, #gameChip, #btnGear, #btnWeiter, #btnFs, #btnBoardFs, #tafelBtns, #confirmDlg')) return;
+    if (e.target.closest('#drawer, #guide, #levels, #connect, #gameChip, #btnGear, #btnWeiter, #btnFs, #confirmDlg')) return;
     initAudio();
     switchPress();
   }, true);
@@ -814,9 +744,9 @@ function bindSwitch() {
   });
   $('#optWeiter').addEventListener('change', (e) => {
     setOption('weiter', e.target.checked);
-    if (state.current && !state.rolling && !isDone() && !$('#screenTask').hidden) {
-      $('#btnWeiter').hidden = !S.weiter;
+    if (state.current && !state.rolling) {
       stopLock();
+      renderBoard();
     }
   });
   $('#lockSeg').addEventListener('click', (e) => {
@@ -876,7 +806,17 @@ function setExcluded(list) {
   net.gameTs = Date.now();
   save();
   publish();
-  renderTouchCount();
+  renderBoard();
+  renderDrawer();
+}
+
+// Einstellung, die für alle Geräte des Spiels gilt (Punktebild, Ergebnis): die Runde läuft weiter
+function setGameOption(key, value) {
+  S[key] = value;
+  net.gameTs = Date.now();
+  save();
+  publish();
+  renderBoard();
   renderDrawer();
 }
 
@@ -884,9 +824,7 @@ function setOption(key, value) {
   S[key] = value;
   save();
   if (key === 'keepAwake') keepAwake();
-  if (key === 'tafelRemote') renderTafelBtns();
-  const taskShown = state.current && !$('#screenTask').hidden && !state.rolling;
-  if ((key === 'dotsShow' || key === 'resultShow') && taskShown) showExtras(state.current);
+  if (key === 'canRoll') renderBoard();
   renderDrawer();
 }
 
@@ -1039,7 +977,7 @@ const isFullscreen = () => !!(document.fullscreenElement || document.webkitFulls
 const isHomeApp = () => navigator.standalone === true ||
   !!(window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
 
-// Vollbild ein und aus: Knopf oben links auf dem iPad, unten rechts auf der Tafel, dazu Zahnrad → Dieses iPad.
+// Vollbild ein und aus: Knopf oben links, dazu Zahnrad → Dieses iPad.
 // Vom Home-Bildschirm gibt es keine Browser-Leiste, darum dort keine Knöpfe.
 const FS_ICONS = {
   on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
@@ -1052,10 +990,7 @@ function renderFullscreen() {
   const label = fs ? 'Vollbild beenden' : 'Vollbild';
   $('#rowFullscreen').hidden = !avail;
   $('#btnFullscreen').textContent = fs ? 'Beenden' : 'Einschalten';
-  $('#btnBoardFs').hidden = !avail;
-  $('#btnBoardFs').innerHTML = FS_ICONS[fs ? 'off' : 'on'];
-  $('#btnBoardFs').setAttribute('aria-label', label);
-  $('#btnFs').hidden = !avail || !$('#screenBoard').hidden;   // auf der Tafel gibt es den großen Knopf
+  $('#btnFs').hidden = !avail;
   $('#btnFs').innerHTML = FS_ICONS[fs ? 'off' : 'on'];
   $('#btnFs').setAttribute('aria-label', label);
 }
@@ -1085,21 +1020,23 @@ function requestFullscreen() {
 // ---------- Ereignisse ----------
 
 function bind() {
-  // Spiel: Berühren würfelt, Tippen auf die Aufgabe wiederholt die Ansage
-  $('#btnTouch').addEventListener('click', () => { if (!switchClick() && tapOK()) roll(); });
-  $('#screenTask').addEventListener('click', taskTap);
-  $('#btnResult').addEventListener('click', (e) => {
-    e.stopPropagation(); // nicht zusätzlich die Ansage wiederholen
-    if (switchClick()) return; // der Taster würfelt nur
-    $('#btnResult').hidden = true;
-    $('#result').hidden = false;
+  // Spiel: Tippen auf die Fläche würfelt (wenn erlaubt), sonst wird die Ansage wiederholt
+  $('#screenBoard').addEventListener('click', screenTap);
+  const quiet = (fn) => (e) => {
+    e.stopPropagation();   // nicht zusätzlich die Ansage wiederholen
+    if (switchClick()) return;   // der Taster würfelt nur
+    fn();
+    e.currentTarget.blur();
+  };
+  $('#btnBoardDots').addEventListener('click', quiet(() => revealToggle('dots')));
+  $('#btnBoardResult').addEventListener('click', quiet(() => revealToggle('result')));
+  $('#btnBoardList').addEventListener('click', quiet(() => listToggle(!shownList.on)));
+  $('#boardList').addEventListener('click', () => listToggle(false));
+  $('#dotsPop').addEventListener('click', (e) => {
+    if (e.target.closest('#btnPopResult')) showResultNow();
+    else revealToggle('dots');
   });
-  $('#btnDots').addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (switchClick()) return;
-    $('#btnDots').hidden = true;
-    if (state.current) $('#dots').innerHTML = dotsHtml(state.current);
-  });
+  $('#resultPop').addEventListener('click', () => revealToggle('result'));
   $('#btnWeiter').addEventListener('click', () => { if (!switchClick()) weiter(); });
   $('#btnGear').addEventListener('click', openDrawer);
   $('#levelGrid').addEventListener('click', (e) => {
@@ -1192,11 +1129,11 @@ function bind() {
   }
   $('#dotsSeg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-show]');
-    if (b) setOption('dotsShow', b.dataset.show);
+    if (b) setGameOption('dotsShow', b.dataset.show);
   });
   $('#resultSeg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-show]');
-    if (b) setOption('resultShow', b.dataset.show);
+    if (b) setGameOption('resultShow', b.dataset.show);
   });
   $('#colorRow').addEventListener('click', (e) => {
     const b = e.target.closest('[data-color]');
@@ -1204,7 +1141,7 @@ function bind() {
     S.color = b.dataset.color;
     save();
     renderDrawer();
-    if (!$('#screenTask').hidden && !state.rolling) $('#screenTask').style.background = COLORS[S.color].hex;
+    renderBoard();
   });
   $('#soundList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sound]');
@@ -1216,33 +1153,12 @@ function bind() {
   });
   $('#btnTestVoice').addEventListener('click', () => { initAudio(); announce({ a: 7, op: '+', b: 3 }); });
   $('#btnFullscreen').addEventListener('click', () => { toggleFullscreen(); closeDrawer(); });
-  for (const id of ['#btnBoardFs', '#btnFs']) {
-    $(id).addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (switchClick()) return;   // der Maus-Taster würfelt nur
-      toggleFullscreen();
-      e.currentTarget.blur();
-    });
-  }
-  const tafelClick = (fn) => (e) => {
+  $('#btnFs').addEventListener('click', (e) => {
     e.stopPropagation();
     if (switchClick()) return;   // der Maus-Taster würfelt nur
-    fn();
+    toggleFullscreen();
     e.currentTarget.blur();
-  };
-  $('#btnTafel').addEventListener('click', tafelClick(() => { tafelOpen = !tafelOpen; renderTafelBtns(); }));
-  $('#btnTafelDots').addEventListener('click', tafelClick(() => tafelToggle('dots')));
-  $('#btnTafelResult').addEventListener('click', tafelClick(() => tafelToggle('result')));
-  $('#btnTafelList').addEventListener('click', tafelClick(tafelToggleList));
-  $('#btnBoardDots').addEventListener('click', () => setBoardReveal('dots', true));
-  $('#btnBoardResult').addEventListener('click', () => setBoardReveal('result', true));
-  $('#dotsPop').addEventListener('click', (e) => {
-    if (e.target.closest('#btnPopResult')) { boardReveal.dots = false; setBoardReveal('result', true); }
-    else setBoardReveal('dots', false);
   });
-  $('#resultPop').addEventListener('click', () => setBoardReveal('result', false));
-  $('#btnBoardList').addEventListener('click', () => setBoardList(!boardListOpen));
-  $('#boardList').addEventListener('click', () => setBoardList(false));
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
     document.addEventListener(ev, () => { renderFullscreen(); if (!$('#drawer').hidden) renderDrawer(); });
   }
@@ -1257,8 +1173,7 @@ bindSync();
 bindConnect();
 bindGuide();
 renderFullscreen();
-renderStartText();
 backToTouch();
 connect();
 keepAwake();
-if (firstRun && !net.code && !net.boardMode) openLevels(true);
+if (firstRun && !net.code) openLevels(true);

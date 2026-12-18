@@ -9,17 +9,19 @@ ohne Installation und ohne Anmeldung: https://walteroelf.github.io/MatheBingo/
 - **Niveau wählen**: Beim allerersten Start (und nur dann) fragt ein Bildschirm nach dem Niveau: Karten von leicht
   nach schwer, jeweils mit Beispielaufgabe und Zahl der Ergebnisse. „Los geht’s“ übernimmt die Wahl, der Link
   **„Passende Bingo-Karten drucken“** öffnet den Karten-Editor mit diesem Niveau. Später: ⚙️ → Aufgaben →
-  **Alle Niveaus mit Beispielen ansehen**. Wer einem gemeinsamen Spiel beitritt oder die Tafel öffnet, sieht ihn nie.
-- **„Bitte berühren“**: Ein Tipp irgendwo auf den Bildschirm würfelt, auf Wunsch auch ein Taster (siehe [Taster](#taster)).
-  **Vollbild ein und aus**: kleiner Knopf oben links (auf der Tafel unten rechts), außerdem ⚙️ → Dieses iPad → **Vollbild**.
+  **Alle Niveaus mit Beispielen ansehen**. Wer einem gemeinsamen Spiel beitritt, sieht ihn nie.
+- **Eine Ansicht für alle Geräte** (iPad und Tafel sehen gleich aus): Die Aufgabe steht groß in der Mitte, darunter
+  Punktebild und Ergebnis, unten links neben dem Zahnrad „Alle Ergebnisse“. Ein Tipp irgendwo auf die Fläche würfelt,
+  auf Wunsch auch ein Taster (siehe [Taster](#taster)). Davor steht „Bitte berühren“.
+  **Vollbild ein und aus**: kleiner Knopf oben links, außerdem ⚙️ → Dieses iPad → **Vollbild**.
   Läuft die App vom Home-Bildschirm, ist sie schon ohne Safari-Leiste, dann fehlen diese Knöpfe.
 - Die Aufgabe rollt mit dem gewählten Würfel-Klang aus, erscheint groß mit Konfetti und wird vorgelesen.
-  Darunter auf Wunsch Punktebild für alle Zahlen (Zehnerfelder bei Plus/Minus, Punktefeld bei Mal, Gruppen bei Geteilt; bei großen Zahlen kleinere Punkte) und Ergebnis,
-  jeweils aus, auf Antippen (Knopf) oder immer. Unter der Aufgabe ist dafür fester Platz, so bleibt die Aufgabe
-  beim Aufdecken stehen.
+  Punktebild gibt es für alle Zahlen (Zehnerfelder bei Plus/Minus, Punktefeld bei Mal, Gruppen bei Geteilt; bei großen Zahlen kleinere Punkte).
+  Punktebild und Ergebnis stellst du für das ganze Spiel ein: **Aus**, **Auf Knopf** (ein Knopf öffnet ein großes Fenster) oder
+  **Immer** (gleich unter der Aufgabe). Was ein Gerät aufdeckt, sehen alle Geräte. Bei der nächsten Aufgabe ist es wieder zu.
 - **Tipp auf die Aufgabe**: Sie wird nochmal vorgelesen.
-- **„Weiter“** unten rechts: zurück zu „Bitte berühren“. Der Knopf lässt sich abschalten, siehe [Taster](#taster).
-- Jedes Ergebnis im Topf kommt einmal pro Runde. Sind alle dran, erscheint „Alle Aufgaben wurden gewürfelt! 🎉“.
+- **„Weiter“** unten rechts nach der eigenen Aufgabe: dann darf dieses Gerät wieder würfeln. Der Knopf lässt sich abschalten, siehe [Taster](#taster).
+- Jedes Ergebnis im Topf kommt einmal pro Runde. Sind alle dran, erscheint „Alle Aufgaben wurden gewürfelt!“.
   Wahlweise kommt stattdessen nur jede **Aufgabe** einmal und ein Ergebnis darf mehrmals kommen,
   siehe [Was kommt nur einmal?](#was-kommt-nur-einmal).
 
@@ -36,9 +38,8 @@ Aufgebaut wie beim ABC-Bingo, mit sechs Reitern. Der zuletzt geöffnete Reiter w
   **Was kommt nur einmal?** (siehe unten), Rechenart, Zahlenraum bis 5 … 100, **Kleines 1+1**, Zehnerübergang, Einmaleins-Reihen, Quadrataufgaben.
   Eine Änderung hier startet ein neues Spiel.
 - **📱 Dieses iPad**: aufgebaut wie beim ABC-Bingo. Gilt nur für dieses Gerät: **Farbe** (gewürfelte Aufgaben
-  erscheinen in dieser Farbe, auch in der Liste und auf der Tafel; so sieht man, welches iPad gewürfelt hat),
-  Punktebild und Ergebnis (je „Aus“, „Auf Antippen“, „Immer“; bei „Auf Antippen“ deckt ein Knopf unter der
-  Aufgabe es auf), Vorlesen, Lautstärke, Stimmprobe, Würfel-Klang, Konfetti, **Bildschirm anlassen**, Vollbild.
+  erscheinen in dieser Farbe, auch in der Liste; so sieht man, welches Gerät gewürfelt hat), Vorlesen, Lautstärke, Stimmprobe,
+  Würfel-Klang, Konfetti, **Würfeln erlaubt** (aus: dieses Gerät zeigt nur an, z. B. die Tafel), **Bildschirm anlassen**, Vollbild.
   Die Taster-Einstellungen stehen im eigenen Reiter **🔘 Taster**.
   Würfel-Klänge (Antippen zum Anhören und Auswählen): 🥁 Trommelwirbel, 🎺 Tusch, 🎡 Glücksrad, 🎵 Xylophon,
   ✨ Zauberstab, 🔇 Kein Klang. Alle Klänge werden im Browser erzeugt (`sounds.js`).
@@ -105,7 +106,7 @@ Alte Codes und Links mit 10 Zeichen funktionieren auf bereits verbundenen Gerät
 Für alle verbundenen Geräte gemeinsam: gewürfelte Aufgaben (jedes Ergebnis bzw. jede Aufgabe kommt nur einmal, egal auf welchem
 iPad, und erscheint in der Farbe des iPads, das es gewürfelt hat), Aufgaben-Einstellungen und Topf, „Letzte zurücknehmen“ und „Neues Spiel“. Würfeln zwei iPads im selben
 Moment dasselbe Ergebnis, würfelt eines davon unbemerkt neu. Die Einstellungen unter „Dieses iPad“
-(Farbe, Vorlesen, Klang, Punktebild, Ergebnis …) bleiben auf jedem Gerät für sich.
+(Farbe, Vorlesen, Klang, Würfeln erlaubt …) bleiben auf jedem Gerät für sich. Punktebild und Ergebnis gelten für alle.
 
 Gut zu wissen:
 
@@ -117,21 +118,17 @@ Gut zu wissen:
   Aufgaben-Einstellungen und den Spielcode und ein anonymes Lebenszeichen („Gerät da“) alle 20 Sekunden aus, damit der Chip die Geräte zählen kann.
   Keine Namen, keine Gerätedaten. Mathe-Bingo und ABC-Bingo haben getrennte Spielcodes.
 
-### Tafel-Ansicht (Beamer, Smartboard)
+### Tafel (Beamer, Smartboard)
 
-Verbinden → Tafel-Ansicht: **QR-Code für die Tafel** scannen, **Link kopieren** und auf dem Beamer-Rechner
-öffnen, oder **Dieses Gerät als Tafel**. Die Tafel zeigt die neueste Aufgabe groß. Unten links, neben dem Zahnrad,
-steht der kleine Knopf **„Alle Ergebnisse“**: Er zeigt alle bisher gewürfelten Ergebnisse der Größe nach sortiert, jedes in der
-Farbe des iPads, das es gewürfelt hat, so lässt sich bei einem Bingo prüfen, ob die Zahlen alle dabei waren.
-Nochmal drücken (oder die Liste antippen) versteckt sie wieder.
-Unter der neuesten Aufgabe stehen immer die Knöpfe **„Punktebild zeigen“** und **„Ergebnis zeigen“**
-z. B. zum gemeinsamen Nachrechnen am Smartboard. Punktebild und Ergebnis erscheinen groß in einem Pop-up, Antippen
-schließt es; das Punktebild-Fenster hat einen Knopf „Ergebnis zeigen“, der zum Ergebnis weiterführt. Aufgedeckt wird nur auf der Tafel; bei Punktebild versteckt nochmal Antippen es wieder, bei der nächsten Aufgabe ist beides wieder zugedeckt. Die Aufgabe
-bleibt dabei an ihrem Platz. **Tafel-Fernbedienung** (⚙️ → Dieses iPad, standardmäßig an; Punktebild und Ergebnis auf dem iPad selbst sind dagegen standardmäßig aus): Gibt es ein gemeinsames Spiel, erscheint unten in
-der Mitte immer der Knopf **„Tafel“**. Er öffnet drei Schalter: **Punktebild**, **Ergebnis** (beide für die aktuelle Aufgabe,
-bei der nächsten wieder zugedeckt) und **Alle Ergebnisse**. Sie wirken auf allen Tafeln, nochmal drücken versteckt es
-wieder. Sie würfeln nicht, und der Taster deckt nichts auf.
-Der kleine Knopf unten rechts schaltet die Tafel ins Vollbild und wieder zurück.
+Die Tafel ist ein Gerät wie jedes andere: Auf dem Beamer-Rechner die App öffnen, **Spiel beitreten** und den Code
+tippen. Damit ein Tipp auf die Tafel nicht aus Versehen würfelt, dort ⚙️ → Dieses iPad → **Würfeln erlaubt** ausschalten.
+Dann zeigt sie nur an. Alte Tafel-Links (`…&tafel=1`) schalten „Würfeln erlaubt“ von selbst aus, und eine bisherige
+Tafel bleibt nach dem Update eine reine Anzeige.
+
+Die Knöpfe **Punktebild zeigen**, **Ergebnis zeigen** und **Alle Ergebnisse** gibt es auf allen Geräten. Das Punktebild-Fenster
+hat einen Knopf „Ergebnis zeigen“, der zum Ergebnis weiterführt. Antippen eines Fensters schließt es, für alle.
+„Alle Ergebnisse“ zeigt alle bisherigen Ergebnisse der Größe nach, in der Farbe des Geräts, das sie gewürfelt hat, so
+lässt sich bei einem Bingo prüfen, ob alle Zahlen dabei waren.
 
 ## Als App auf den Home-Bildschirm
 
@@ -194,7 +191,7 @@ Versionsgeschichte auf GitHub erhalten.
 - `index.html`, `app.js`: der Würfel
 - `druck.html`, `druck.js`: Bingokarten und Lottoscheine
 - `sounds.js`: Würfel-Klänge
-- `sync.js`: mehrere iPads verbinden, Tafel-Ansicht
+- `sync.js`: mehrere Geräte verbinden; `code.js`: Spielcode und Regeln (getestet); `connect.js`: Start-Fenster und Chip
 - `guide.js`: zeigt diese Anleitung (`README.md`) in der App an
 - `lib/`: MQTT.js 5.10.1 und qrcode-generator 1.4.4 (beide MIT, siehe `lib/README.md`),
   werden erst beim Verbinden geladen

@@ -34,7 +34,6 @@ let failTm = null;
 let sawMsg = false;
 let claim = null;       // { t, confirmed, ts, echoTs } während des Würfelns
 let qrVisible = false;
-let qrBoardVisible = false;
 // Vom Würfel-iPad auf der Tafel aufgedeckt: Punktebild/Ergebnis der Aufgabe `key` (r|ts|by), jüngster Stand gewinnt
 let shown = { key: '', dots: false, result: false, ts: 0 };
 // „Alle Ergebnisse“ auf der Tafel, vom Würfel-iPad aus: unabhängig von der Aufgabe, jüngster Stand gewinnt
@@ -260,6 +259,7 @@ function cleanGame(g) {
     mode: g.mode, max: g.max, crossing: !!g.crossing, small: !!g.small, squares: !!g.squares,
     rows: g.rows.filter(isNum), excluded: g.excluded.filter(isNum),
     unique: g.unique === 'task' ? 'task' : 'result',
+    dotsShow: showSetting(g.dotsShow), resultShow: showSetting(g.resultShow),
   };
 }
 
@@ -401,7 +401,6 @@ function releaseClaim() {
 function shareUrl() {
   return `${location.origin}${location.pathname}?spiel=${net.code}&server=${net.server}`;
 }
-const boardUrl = () => `${shareUrl()}&tafel=1`;
 
 // Spielcode zum Abtippen: in Vierergruppen, Server 2 mit „-2“ am Ende
 function displayCode() {
@@ -455,7 +454,7 @@ function joinGame(j) {
     state.history = [];
     state.current = null;
   }
-  if (j.board) net.boardMode = true;
+  if (j.board) S.canRoll = false;   // alter Tafel-Link: dieses Gerät zeigt nur an
   save();
 }
 
@@ -479,7 +478,7 @@ function leaveShared() {
   for (const id of Object.keys(seenDevices)) delete seenDevices[id];
   if (net.code) net.lastCode = net.code;
   net.code = '';
-  qrVisible = qrBoardVisible = false;
+  qrVisible = false;
   save();
   renderSync();
 }
@@ -516,18 +515,7 @@ function renderSync() {
   $('#joinBox').hidden = !!code;
   $('#btnLeave').hidden = !code;
 
-  $('#boardInfo').hidden = !!code || net.boardMode;
-  $('#boardLinkBox').hidden = !code;
-  $('#boardLink').textContent = code ? boardUrl() : '';
-  $('#btnBoardQr').hidden = !code;
-  $('#btnBoardQr').textContent = qrBoardVisible ? 'QR-Code ausblenden' : 'QR-Code für die Tafel';
-  $('#btnCopyBoard').hidden = !code;
-  $('#btnBoardMode').hidden = !code && !net.boardMode;
-  $('#btnBoardMode').textContent = net.boardMode ? 'Tafel-Ansicht beenden' : 'Dieses Gerät als Tafel';
-  $('#qrBoardBox').hidden = !(code && qrBoardVisible);
-  if (code && qrBoardVisible && window.qrcode) renderQr($('#qrBoard'), boardUrl());
   renderBoard();
-  renderTafelBtns();
   renderGameChip();
 }
 
@@ -541,27 +529,6 @@ function bindSync() {
     if (await askConfirm('Verbindung zu den anderen iPads trennen?')) leaveShared();
   });
   $('#btnJoinOpen').addEventListener('click', () => openConnect('join'));
-  $('#btnBoardQr').addEventListener('click', () => {
-    qrBoardVisible = !qrBoardVisible;
-    loadLibs().then(renderSync, renderSync);
-  });
-  $('#btnCopyBoard').addEventListener('click', (e) => {
-    const btn = e.currentTarget;
-    const done = (ok) => {
-      btn.textContent = ok ? 'Kopiert' : 'Bitte Link markieren';
-      setTimeout(() => { btn.textContent = 'Link kopieren'; }, 1500);
-    };
-    if (navigator.clipboard) navigator.clipboard.writeText(boardUrl()).then(() => done(true), () => done(false));
-    else done(false);
-  });
-  $('#btnBoardMode').addEventListener('click', () => {
-    if (state.rolling) return;
-    net.boardMode = !net.boardMode;
-    save();
-    backToTouch();
-    renderSync();
-    closeDrawer();
-  });
   // iPad aus dem Ruhezustand: sofort neu verbinden statt auf den Zeitgeber zu warten
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && net.code && client && !connected) client.reconnect();

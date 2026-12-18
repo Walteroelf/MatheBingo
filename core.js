@@ -15,11 +15,11 @@ const DEFAULTS = {
   unique: 'result',      // was pro Runde nur einmal kommt: 'result' (Bingo) oder 'task' (Ergebnisse dürfen mehrfach kommen)
   color: 'blau',          // Farbe dieses iPads: gewürfelte Aufgaben erscheinen darin, auch auf der Tafel
   speech: true, volume: 1,
-  dotsShow: 'off', resultShow: 'off',   // Punktebild und Ergebnis: off, tap (Knopf), always
+  dotsShow: 'tap', resultShow: 'tap',   // Punktebild und Ergebnis für das ganze Spiel: off, tap (Knopf und Fenster), always
   sound: 'trommel', fxConfetti: true,
   trigger: 'tap',          // Würfeln mit: tap (Antippen), switch (Taster), both
   switchKey: 'Space',      // Taster sendet: Space, Enter, mouse oder angelernter Tastencode
-  tafelRemote: true,       // Tafel-Fernbedienung: Knopf „Tafel“ auf dem Würfel-iPad (Punktebild, Ergebnis, alle Ergebnisse)
+  canRoll: true,           // Würfeln erlaubt: aus = dieses Gerät zeigt nur an (z. B. die Tafel)
   keepAwake: true,         // Bildschirm anlassen (kein Ruhezustand), damit auch der Ton nicht einschläft
   weiter: true,            // „Weiter“-Knopf nach jeder Aufgabe
   lockSec: 5,              // Sperrzeit ohne „Weiter“
@@ -80,6 +80,14 @@ const hasMulDiv = (s) => MODES[s.mode].some((op) => op === '*' || op === '/');
 
 // ---------- Speicher ----------
 
+// Ältere Geräte: „Aus“ war früher oft nur der Standard. Einmalig „Auf Knopf“, damit die Knöpfe da sind.
+function migrateShow(old = {}) {
+  return {
+    dotsShow: old.dotsShow === 'always' ? 'always' : 'tap',
+    resultShow: old.resultShow === 'always' ? 'always' : 'tap',
+  };
+}
+
 function loadStore() {
   let data = {};
   try { data = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* leer */ }
@@ -94,6 +102,15 @@ function loadStore() {
   // Tafel-Fernbedienung ist jetzt standardmäßig an: einmalig auch bei Geräten, die sie noch aus haben
   if (!old.tafelMig) settings.tafelRemote = true;
   settings.tafelMig = true;
+  // Punktebild/Ergebnis gelten jetzt für das ganze Spiel: früheres „Aus“ wird einmalig „Auf Knopf“.
+  // Ein Gerät, das bisher die „Tafel-Ansicht“ zeigte, zeigt jetzt nur an („Würfeln erlaubt“ aus).
+  if (!old.viewV2) {
+    Object.assign(settings, migrateShow(old));
+    if (data.net && data.net.boardMode) settings.canRoll = false;
+  }
+  settings.viewV2 = true;
+  delete settings.tafelRemote;
+  delete settings.tafelMig;
   delete settings.dots;
   delete settings.resultBtn;
   if (!COLORS[settings.color]) settings.color = DEFAULTS.color;
@@ -103,12 +120,12 @@ function loadStore() {
   return {
     settings,
     history,
-    net: { code: '', lastCode: '', server: 0, gen: '', genTs: 0, gameTs: 0, boardMode: false, ...(data.net || {}) },
+    net: { code: '', lastCode: '', server: 0, gen: '', genTs: 0, gameTs: 0, ...(data.net || {}) },
   };
 }
 
 // Einstellungen, die bei mehreren verbundenen iPads für alle gelten
-const GAME_KEYS = ['mode', 'max', 'crossing', 'small', 'rows', 'squares', 'excluded', 'unique'];
+const GAME_KEYS = ['mode', 'max', 'crossing', 'small', 'rows', 'squares', 'excluded', 'unique', 'dotsShow', 'resultShow'];
 const gameOf = (s) => Object.fromEntries(GAME_KEYS.map((k) => [k, s[k]]));
 
 function randomId(n) {

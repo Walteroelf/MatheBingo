@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="design.css?v=3">
-  <link rel="stylesheet" href="style.css?v=45">
+  <link rel="stylesheet" href="style.css?v=46">
 </head>
 <body class="game">
 <!-- Eigene Linien-Symbole (statt Emojis), siehe DESIGN.md -->
@@ -31,56 +31,26 @@
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
 </svg>
 
-<div id="screenTouch" class="screen">
-  <button id="btnTouch" aria-label="Aufgabe würfeln"></button>
-  <p id="touchCount" class="touch-count" hidden></p>
-  <h1 id="startTitle">Bitte berühren</h1>
-  <p id="startHint">Tippe, um eine Aufgabe zu würfeln</p>
-</div>
-
-<div id="screenTask" class="screen" hidden>
-  <div id="task" class="task schrift" aria-live="polite"></div>
-  <!-- fester Platz unter der Aufgabe: Aufdecken verschiebt die Aufgabe nicht -->
-  <div id="taskExtras">
-    <div id="dots" class="dots"></div>
-    <button id="btnDots" class="result-btn" hidden>Punktebild zeigen</button>
-    <button id="btnResult" class="result-btn" hidden>Ergebnis zeigen</button>
-    <div id="result" class="result schrift" hidden></div>
-  </div>
-</div>
-
-<div id="screenDone" class="screen" hidden>
-  <div id="doneTitle">Alle Aufgaben wurden gewürfelt!</div>
-  <span id="doneHint">Drücke „Weiter“, um neu zu starten.</span>
-</div>
-
-<div id="screenBoard" class="screen" hidden>
-  <div id="boardCount"></div>
+<div id="screenBoard" class="screen">
+  <div id="boardCount" hidden></div>
   <div id="boardMain">
     <div id="boardLast" class="schrift" aria-live="polite"></div>
     <!-- fester Platz unter der Aufgabe: Aufdecken verschiebt die Aufgabe nicht -->
     <div id="boardExtras">
+      <div id="dots" class="dots"></div>
+      <div id="result" class="result schrift" hidden></div>
       <button id="btnBoardDots" class="result-btn" hidden>Punktebild zeigen</button>
       <button id="btnBoardResult" class="result-btn" hidden>Ergebnis zeigen</button>
     </div>
   </div>
+  <p id="boardNote" hidden></p>
   <button id="btnBoardList" class="schwebe" hidden>Alle Ergebnisse</button>
   <div id="boardList" class="schrift" title="Antippen zum Verstecken" hidden></div>
-  <button id="btnBoardFs" class="schwebe" hidden></button>
 </div>
 
-<!-- Pop-ups der Tafel: außerhalb von #screenBoard, damit sie auch Zahnrad und Knöpfe verdecken -->
+<!-- Pop-ups: außerhalb von #screenBoard, damit sie auch Zahnrad und Knöpfe verdecken -->
 <div id="dotsPop" class="schrift" hidden title="Antippen zum Schließen"></div>
 <div id="resultPop" class="schrift" hidden title="Antippen zum Schließen"></div>
-
-<div id="tafelBtns" hidden>
-  <div id="tafelPanel" hidden>
-    <button id="btnTafelDots">Punktebild</button>
-    <button id="btnTafelResult">Ergebnis</button>
-    <button id="btnTafelList">Alle Ergebnisse</button>
-  </div>
-  <button id="btnTafel" aria-expanded="false">Tafel</button>
-</div>
 
 <div id="syncDot" hidden></div>
 <div id="repeatHint"><svg class="symbol" aria-hidden="true"><use href="#i-ton"/></svg> Nochmal</div>
@@ -137,6 +107,27 @@
           <button id="btnAllLevels" class="sbtn dark">Alle Niveaus mit Beispielen ansehen</button>
           <div class="btnrow" id="presets"></div>
         </div>
+        <div class="scard">
+          <h3>Punktebild und Ergebnis</h3>
+          <div class="setrow">
+            <span class="lbl">Punktebild</span>
+            <div class="seg words" id="dotsSeg">
+              <button data-show="off">Aus</button>
+              <button data-show="tap">Auf Knopf</button>
+              <button data-show="always">Immer</button>
+            </div>
+          </div>
+          <div class="setrow">
+            <span class="lbl">Ergebnis</span>
+            <div class="seg words" id="resultSeg">
+              <button data-show="off">Aus</button>
+              <button data-show="tap">Auf Knopf</button>
+              <button data-show="always">Immer</button>
+            </div>
+            <div class="tiny full">„Auf Knopf“: Ein Knopf öffnet ein großes Fenster. „Immer“: gleich unter der Aufgabe. Gilt für alle Geräte im Spiel, und was aufgedeckt wird, sehen alle.</div>
+          </div>
+        </div>
+
         <div class="scard">
           <h3>Was kommt nur einmal?</h3>
           <div class="seg words" id="uniqueSeg">
@@ -201,24 +192,6 @@
             <div class="tiny">Gewürfelte Aufgaben erscheinen in dieser Farbe, auch auf der Tafel.</div>
           </div>
           <div class="setrow">
-            <span class="lbl">Punktebild</span>
-            <div class="seg words" id="dotsSeg">
-              <button data-show="off">Aus</button>
-              <button data-show="tap">Auf Antippen</button>
-              <button data-show="always">Immer</button>
-            </div>
-          </div>
-          <div class="setrow">
-            <span class="lbl">Ergebnis</span>
-            <div class="seg words" id="resultSeg">
-              <button data-show="off">Aus</button>
-              <button data-show="tap">Auf Antippen</button>
-              <button data-show="always">Immer</button>
-            </div>
-            <div class="tiny full">„Auf Antippen“: Unter der Aufgabe erscheint ein Knopf, der Punktebild oder Ergebnis aufdeckt.
-              Das gilt nur für dieses iPad. Für die Tafel gibt es die Tafel-Fernbedienung (unten in diesem Reiter).</div>
-          </div>
-          <div class="setrow">
             <label class="switch"><span class="lbl">Aufgabe vorlesen <span class="tiny">echte Stimme (Jeuwre)</span></span><input type="checkbox" data-opt="speech"></label>
           </div>
           <div class="setrow">
@@ -240,7 +213,7 @@
             <label class="switch"><span class="lbl">Konfetti beim Ergebnis</span><input type="checkbox" data-opt="fxConfetti"></label>
           </div>
           <div class="setrow">
-            <label class="switch"><span class="lbl">Tafel-Fernbedienung <span class="tiny">Knopf „Tafel“ unten auf dem iPad: zeigt Punktebild, Ergebnis und alle Ergebnisse auf der Tafel. Erscheint, sobald ein gemeinsames Spiel besteht (Zahnrad → Verbinden).</span></span><input type="checkbox" data-opt="tafelRemote"></label>
+            <label class="switch"><span class="lbl">Würfeln erlaubt <span class="tiny">Aus: Dieses Gerät zeigt nur an, zum Beispiel die Tafel.</span></span><input type="checkbox" data-opt="canRoll"></label>
           </div>
           <div class="setrow">
             <label class="switch"><span class="lbl">Bildschirm anlassen <span class="tiny">kein Ruhezustand, der Ton bleibt wach. Am besten mit Ladekabel.</span></span><input type="checkbox" data-opt="keepAwake"></label>
@@ -318,22 +291,6 @@
         </div>
 
         <div class="scard">
-          <h3>Tafel-Ansicht (Beamer, Smartboard)</h3>
-          <div class="tiny">Die Tafel zeigt die neueste Aufgabe groß. Punktebild, Ergebnis und alle Ergebnisse zeigst du dort mit den Knöpfen auf der Tafel selbst oder vom Würfel-iPad aus mit der Tafel-Fernbedienung (Zahnrad → Dieses iPad).</div>
-          <div class="tiny" id="boardInfo">Erst ein gemeinsames Spiel starten oder beitreten, dann lässt sich hier die Tafel verbinden.</div>
-          <div class="tiny" id="boardLinkBox" hidden>Link für den Beamer-Rechner: <b id="boardLink"></b></div>
-          <div class="btnrow">
-            <button id="btnBoardQr" class="sbtn" hidden>QR-Code für die Tafel</button>
-            <button id="btnCopyBoard" class="sbtn light" hidden>Link kopieren</button>
-            <button id="btnBoardMode" class="sbtn light" hidden>Dieses Gerät als Tafel</button>
-          </div>
-          <div id="qrBoardBox" class="qr-box" hidden>
-            <div id="qrBoard" class="qr"></div>
-            <div class="tiny">Mit der Kamera der Tafel scannen. Sie öffnet dann die Tafel-Ansicht.</div>
-          </div>
-        </div>
-
-        <div class="scard">
           <div class="tiny">Der Abgleich braucht Internet und läuft über einen öffentlichen Server (HiveMQ, als Ersatz EMQX).
             Übertragen werden nur die Aufgaben, die Aufgaben-Einstellungen und ein zufälliger Spielcode, keine Namen und keine Gerätedaten.
             Vorlesen, Klang und die anderen Einstellungen unter „Dieses iPad“ bleiben auf jedem Gerät für sich.</div>
@@ -402,13 +359,13 @@
   </div>
 </dialog>
 
-<script src="core.js?v=28"></script>
+<script src="core.js?v=29"></script>
 <script src="sounds.js?v=19"></script>
-<script src="code.js?v=1"></script>
-<script src="sync.js?v=11"></script>
+<script src="code.js?v=2"></script>
+<script src="sync.js?v=12"></script>
 <script src="guide.js?v=1"></script>
-<script src="connect.js?v=1"></script>
-<script src="app.js?v=47"></script>
+<script src="connect.js?v=2"></script>
+<script src="app.js?v=49"></script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
