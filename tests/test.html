@@ -36,22 +36,22 @@ try {
 
   // ---- Eingabe ----
   test('normalizeCode: "ab-c1" wird "ABC"', () => eq(normalizeCode('ab-c1'), 'ABC'));
-  test('normalizeCode: Leerzeichen und Kleinbuchstaben', () => eq(normalizeCode(' k o m a '), 'KOMA'));
-  test('normalizeCode: höchstens 4 Zeichen', () => eq(normalizeCode('komaxyz'), 'KOMA'));
+  test('normalizeCode: Leerzeichen und Kleinbuchstaben', () => eq(normalizeCode(' k a m p '), 'KAMP'));
+  test('normalizeCode: höchstens 4 Zeichen', () => eq(normalizeCode('kampxyz'), 'KAMP'));
   test('normalizeCode: verbotene Buchstaben fallen weg', () => eq(normalizeCode('ILOQZ'), ''));
-  test('normalizeCode: HTML bleibt Text, es bleiben nur erlaubte Buchstaben', () => eq(normalizeCode('<b>x</b>'), 'BX'));
+  test('normalizeCode: HTML bleibt Text, es bleiben nur erlaubte Buchstaben', () => eq(normalizeCode('<b>x</b>'), 'BXB'));
   test('isGameCode: nur genau 4 erlaubte Großbuchstaben', () => {
-    yes(isGameCode('KOMA'));
-    for (const bad of ['koma', 'KOM', 'KOMAA', 'KOMI', 'KO1A', '', null, undefined, 'abcdefghij']) yes(!isGameCode(bad), 'sollte falsch sein: ' + bad);
+    yes(isGameCode('KAMP'));
+    for (const bad of ['kamp', 'KAM', 'KOMAA', 'KAMI', 'KO1A', '', null, undefined, 'abcdefghij']) yes(!isGameCode(bad), 'sollte falsch sein: ' + bad);
   });
-  test('codeFromText: Buchstaben mit Leerzeichen', () => eq(codeFromText(' K O M A '), { code: 'KOMA', server: 0 }));
-  test('codeFromText: Kleinbuchstaben', () => eq(codeFromText('koma').code, 'KOMA'));
+  test('codeFromText: Buchstaben mit Leerzeichen', () => eq(codeFromText(' K A M P '), { code: 'KAMP', server: 0 }));
+  test('codeFromText: Kleinbuchstaben', () => eq(codeFromText('kamp').code, 'KAMP'));
   test('codeFromText: zu kurz, zu lang oder mit Ziffer ist ungültig', () => {
-    for (const bad of ['kom', 'komaa', 'koma1', 'k0ma', '']) eq(codeFromText(bad), null, bad);
+    for (const bad of ['kam', 'kampp', 'kamp1', 'k0mp', '']) eq(codeFromText(bad), null, bad);
   });
   test('codeFromText: Link mit spiel= und server=', () => {
-    eq(codeFromText('https://x.de/m/?spiel=KOMA&server=1', 'https://x.de/m/'), { code: 'KOMA', server: 1 });
-    eq(codeFromText('?spiel=koma', 'https://x.de/m/').code, 'KOMA');
+    eq(codeFromText('https://x.de/m/?spiel=KAMP&server=1', 'https://x.de/m/'), { code: 'KAMP', server: 1 });
+    eq(codeFromText('?spiel=kamp', 'https://x.de/m/').code, 'KAMP');
   });
   test('codeFromText: alter 10-Zeichen-Link bleibt gültig (Altgeräte)', () => {
     eq(codeFromText('https://x.de/m/?spiel=abcd2fgh3k&server=0', 'https://x.de/m/'), { code: 'abcd2fgh3k', server: 0, legacy: true });
